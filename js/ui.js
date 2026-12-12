@@ -48,6 +48,7 @@ window.A = window.A || {};
   const rc = p => p >= .7 ? 'var(--evac)' : p >= .3 ? 'var(--prep)' : 'var(--stay)';
   function trend(r) {
     const { days, pd, pk } = r;
+    if (days.includes(null)) return 'Highest available value is ' + pct(pk) + '% ' + dayLong(pd) + '. A dash means the forecast is unavailable.';
     if (days.every(p => p === pk)) return pct(pk) + '% each day.';
     const after = days.findIndex((p, t) => t > pd && pct(p) < pct(pk));
     const peak = 'Peaks ' + dayLong(pd) + ' at ' + pct(pk) + '%';
@@ -91,8 +92,8 @@ window.A = window.A || {};
 
   function renderRec() {
     const L = A.level(M), rec = recommendation(L);
-    const unavailable = A.S.id === 'week' && A.live.point == null;
-    const tone = !L.h && L.lv === 'stay' && (unavailable || A.fc === undefined || A.activeAlerts().length) ? 'limited' : L.lv;
+    const limited = A.S.id === 'week' && (A.live.point == null || !A.fc || A.activeAlerts().length);
+    const tone = L.lv === 'stay' && limited ? 'limited' : L.lv;
     const source = rec.url ? link(rec.url, rec.source) : esc(rec.source);
     $('#rec').innerHTML = `<div class="rec ${tone}">
       <div class="rec-head"><div>
@@ -152,7 +153,9 @@ window.A = window.A || {};
       let det = '';
       if (o) {
         const rcpt = A.receipts(h.k, r, A.HERE.la, A.HERE.lo), w = A.why(h.k, r);
-        det = `<div class="det"><div class="days">${r.days.map((p, t) => `<div data-t="${t}"><b>${pct(p)}%</b><i style="height:${Math.max(3, p * 64)}px;background:${rc(p)}"></i><span>${A.dayShort(t)}</span></div>`).join('')}</div>
+        det = `<div class="det"><div class="days">${r.days.map((p, t) => p === null
+          ? `<div data-t="${t}"><b aria-label="Forecast unavailable">—</b><span>${A.dayShort(t)}</span></div>`
+          : `<div data-t="${t}"><b>${pct(p)}%</b><i style="height:${Math.max(3, p * 64)}px;background:${rc(p)}"></i><span>${A.dayShort(t)}</span></div>`).join('')}</div>
         <p class="trend">${esc(trend(r))}</p>
         <p class="why">${esc(w.t)}</p>
         ${r.fc ? backed(rcpt.map(x => A.SRC[x.src])) : ''}
@@ -161,7 +164,7 @@ window.A = window.A || {};
         ${w.facts.length ? `<h4>What happened</h4><ul class="rd">${w.facts.map(f => `<li><span class="when">${esc(f.d)}</span> ${esc(f.t)} · ${link(f.l.u, f.l.n)}</li>`).join('')}</ul>` : ''}
         <h4>Articles and official pages</h4><ul class="rd">${w.links.map(([n, u]) => `<li>${link(u, n)}</li>`).join('')}</ul></div></details></div>`;
       }
-      return `<div class="hz"><button data-hz="${h.k}" aria-expanded="${o}">${A.emblem(h.k, 26)}<span class="hn">${hazardName(h.k)}<small>${esc(source)} · ${r.pk === 0 ? '0% each day' : 'Peak ' + dayLong(r.pd)}</small></span><span class="hp" style="color:${rc(r.pk)}">${pct(r.pk)}%</span><span class="hb"><i style="width:${pct(r.pk)}%;background:${A.COL[h.k]}"></i><s style="left:30%"></s><s style="left:70%"></s></span></button>${det}</div>`;
+      return `<div class="hz"><button data-hz="${h.k}" aria-expanded="${o}">${A.emblem(h.k, 26)}<span class="hn">${hazardName(h.k)}<small>${esc(source)} · ${r.days.includes(null) ? 'Partial forecast' : r.pk === 0 ? '0% each day' : 'Peak ' + dayLong(r.pd)}</small></span><span class="hp" style="color:${rc(r.pk)}">${pct(r.pk)}%</span><span class="hb"><i style="width:${pct(r.pk)}%;background:${A.COL[h.k]}"></i><s style="left:30%"></s><s style="left:70%"></s></span></button>${det}</div>`;
     };
     const top = list.filter(x => x.r.pk >= .12 || x.r.live || x.h.k === OPEN).slice(0, 3);
     if (!top.length) top.push(list[0]);

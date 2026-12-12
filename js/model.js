@@ -81,8 +81,8 @@ window.A = window.A || {};
       const b = base(h.k, la, lo, S.m), live = alerts[h.k] || null;
       const fc = A.fcFor ? A.fcFor(la, lo, h.k) : null;
       if (fc) {
-        const days = fc.p.slice(), pk = Math.max(...days);
-        out[h.k] = { days, pk, pd: days.indexOf(pk), b, ev: null, i: pk, live, fc };
+        const days = fc.p, pk = days[fc.pd];
+        out[h.k] = { days, pk, pd: fc.pd, b, ev: null, i: pk, live, fc };
         continue;
       }
       const days = []; let top = null, topc = 0;

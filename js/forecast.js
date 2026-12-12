@@ -44,8 +44,9 @@ window.A = window.A || {};
   const NAME = { wn2: 'Google WeatherNext 2', ifs: 'ECMWF IFS' };
   /* low: true when lower values are worse (humidity). A row may carry its own label/src/unit (wind picks the stronger model per day). */
   function pack(rows, label, unit, src, extra, low) {
-    if (rows.length !== 7 || rows.some(r => !r.of)) return null;
-    const p = rows.map(r => r.p), pk = Math.max(...p), pd = p.indexOf(pk), r = rows[pd];
+    const p = Array.from({ length: 7 }, (_, i) => rows[i]?.of ? rows[i].p : null);
+    if (p.every(v => v === null)) return null;
+    const pd = p.indexOf(Math.max(...p.filter(Number.isFinite))), r = rows[pd];
     const s = r.src || src;
     return { p, pd, n: r.n, of: r.of, label: r.label || label, src: s, model: NAME[s], unit: r.unit || unit, med: pctl(r.v, .5), hi: pctl(r.v, low ? .1 : .9), extra };
   }
