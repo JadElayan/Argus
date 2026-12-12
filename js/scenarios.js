@@ -25,6 +25,8 @@ window.A = window.A || {};
       ev: [
         { n: 'Airport Fire', t: 'Airport Fire', k: 'fire', c: [33.67, -117.52], r: 32, p: [.35, .97, 1, .92, .6, .4, .3], hz: { fire: .97, smoke: .85, power: .55 },
           m: [[33.705, -117.57, 'Ignition, Trabuco Canyon']],
+          /* Approximate growth at noon each day (Sep 8 to 14), after CAL FIRE updates: starts 1:21 PM Sep 9, ~23,500 acres by Sep 11; it ran east into Riverside County. */
+          fire: { ig: [33.705, -117.57], acres: [0, 0, 10000, 22000, 23300, 23500, 23526], to: [70, 70, 70, 75, 80, 80, 80], mph: [10, 15, 18, 12, 8, 6, 6], smoke: [40, 40, 35, 30, 30, 30, 30] },
           roads: ['SR-74 Ortega Hwy closed between San Juan Capistrano and Lake Elsinore', 'Trabuco Canyon Rd and Live Oak Canyon Rd closed', 'Santiago Canyon Rd: closures at times'],
           dest: 'west toward Mission Viejo and the coast' },
         { n: 'Bridge Fire', t: 'Bridge Fire', k: 'fire', c: [34.3, -117.68], r: 30, p: [.9, 1, 1, .9, .6, .4, .3], hz: { fire: .9, smoke: .8 }, roads: ['SR-2 Angeles Crest Hwy closed', 'Wrightwood area roads closed'], dest: 'south toward the valley' },
@@ -59,6 +61,10 @@ window.A = window.A || {};
       banner: 'Replay of real events, Oct 6 to 12, 2024. Track from the NHC best track; risk scores are modeled.',
       ev: [
         { n: 'Hurricane Milton', t: 'Milton', k: 'storm', tr: [[22.5, -94.8], [21.8, -92.2], [22.5, -88.8], [25.0, -84.8], [29.0, -79.5], [29.5, -69.3], [29.8, -64.5]] /* Oct 6-11 NHC best track at 12 UTC; Oct 12 point extends the path past dissipation (00 UTC Oct 12) */, r: [210, 220, 230, 250, 240, 220, 200],
+          /* Max wind (kt) and wind radii (nm, NE/SE/SW/NW for 34/50/64 kt) at 12 UTC each day: approximate, after the NHC report (AL142024). */
+          w: [60, 140, 125, 120, 70, 55, 45],
+          rad: [[[70, 60, 40, 60], [30, 25, 0, 20], null], [[80, 70, 50, 70], [40, 35, 25, 30], [25, 20, 15, 20]], [[110, 90, 70, 100], [50, 40, 30, 45], [30, 25, 20, 25]],
+            [[150, 120, 100, 180], [70, 60, 50, 80], [45, 35, 30, 45]], [[200, 160, 120, 220], [90, 70, 40, 90], [40, 30, 0, 20]], [[220, 180, 120, 200], [90, 60, 0, 60], null], [[200, 160, 100, 180], null, null]],
           p: [.75, 1, .95, .9, .6, .4, .3], hz: { storm: .98, flood: .88, power: .92, severe: .55 },
           m: [[27.2, -82.5, 'Landfall, Siesta Key']],
           roads: ['Sunshine Skyway Bridge (I-275) closed', 'Howard Frankland and Gandy bridges closed', 'I-75 and I-4 eastbound jammed with evacuees'],

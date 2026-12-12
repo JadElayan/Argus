@@ -7,7 +7,7 @@
 
 const REPLAYS = new Set(['milton', 'airport', 'ridge']);
 const KINDS = new Set(['flood', 'fire', 'wind', 'quake', 'power', 'road', 'other']);
-const SOCIAL = ['reddit.com', 'x.com', 'twitter.com', 'instagram.com'];
+const SOCIAL = ['reddit.com', 'x.com', 'twitter.com', 'instagram.com', 'nextdoor.com', 'facebook.com', 'threads.net'];
 const BUDGET_MS = 9000;
 
 const SAMPLES = require('../people/samples.json');
@@ -56,11 +56,11 @@ async function post(url, headers, body, ms) {
   } finally { clearTimeout(t); }
 }
 
-async function tavily(key, query, domains, ms) {
-  const body = { query, topic: 'news', time_range: 'day', search_depth: 'basic', max_results: 10 };
-  if (domains) body.include_domains = domains;
-  const j = await post('https://api.tavily.com/search', { authorization: 'Bearer ' + key }, body, ms);
-  return (j.results || []).filter(r => r && /^https?:\/\//.test(r.url));
+const T = require('../lib/tavily');
+
+/* Social posts are not "news" to Tavily, so they use the general index with a one-day window. */
+function tavily(key, query, domains, ms) {
+  return T.search(key, { query, topic: domains ? 'general' : 'news', time_range: 'day', domains, max: 10, ms });
 }
 
 /* Claude turns search results into short items. Only URLs from the results are kept. */
