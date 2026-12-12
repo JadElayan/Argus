@@ -50,36 +50,54 @@ window.A = window.A || {};
         { n: 'Wildfire smoke over the Inland Empire and OC', t: 'Smoke plume', k: 'smoke', quiet: 1, c: [33.85, -117.45], r: 110, p: [.5, .8, 1, .9, .6, .4, .3], hz: { smoke: .78 } },
         { n: 'September heat wave', t: 'Heat wave', k: 'heat', quiet: 1, c: [34.0, -117.3], r: 240, p: [1, .9, .7, .35, .2, .1, .1], hz: { heat: .9, power: .35 } }
       ],
+      orders: [
+        { t: 1.12, when: 'Sep 9, afternoon', by: 'Orange County Sheriff', title: 'Evacuation order: Trabuco Canyon, Rose Canyon and nearby canyon communities', c: [33.672, -117.565], r: 4.5, url: 'https://www.fire.ca.gov/incidents/2024/9/9/airport-fire', hz: 'fire' },
+        { t: 2.1, when: 'Sep 10', by: 'Riverside County', title: 'Evacuation order: El Cariso Village and areas near Lake Elsinore', c: [33.655, -117.41], r: 8, url: 'https://www.fire.ca.gov/incidents/2024/9/9/airport-fire', hz: 'fire' }
+      ],
+      people: [
+        { t: 1.15, text: 'Huge smoke column over Trabuco Canyon, ash falling in RSM', source: 'Reddit', kind: 'fire', la: 33.645, lo: -117.6, yes: 31, no: 2 },
+        { t: 1.3, text: 'Ortega Hwy blocked at the county line, turning everyone around', source: 'X', kind: 'roads', la: 33.6, lo: -117.45, yes: 18, no: 1 },
+        { t: 2.2, text: 'Air smells like smoke all the way to Irvine', source: 'Instagram', kind: 'smoke', la: 33.684, lo: -117.826, yes: 44, no: 6 }
+      ],
       facts: [
         { d: 'Sep 5-10', s: 'NWS San Diego', t: 'Excessive heat warnings across inland Southern California', b: 'A long September heat wave dries out brush across the region.', l: W('https://www.weather.gov/sgx/', 'NWS San Diego'), k: 'heat' },
         { d: 'Sep 8', s: 'Angeles National Forest', t: 'Bridge Fire starts, later spreads into Wrightwood', b: 'One of three large fires burning around the LA basin at once.', l: WIKI('Bridge_Fire'), k: 'fire' },
-        { d: 'Sep 9, afternoon', s: 'Orange County Fire Authority', t: 'Airport Fire starts in Trabuco Canyon', b: 'The fire grows fast in steep, dry terrain in the Cleveland National Forest.', l: WIKI('Airport_Fire'), k: 'fire' },
-        { d: 'Sep 9', s: 'OC Sheriff', t: 'Evacuation orders for Trabuco Canyon communities', b: 'Orders and warnings expand as the fire moves toward Riverside County.', l: WIKI('Airport_Fire'), k: 'fire' },
+        { d: 'Sep 9, 1:21 PM', s: 'CAL FIRE', t: 'Airport Fire starts in Trabuco Canyon', b: 'The fire grows fast in steep, dry terrain in the Cleveland National Forest.', l: W('https://www.fire.ca.gov/incidents/2024/9/9/airport-fire', 'CAL FIRE'), k: 'fire' },
+        { d: 'Sep 9', s: 'OC Sheriff', t: 'Evacuation orders for Trabuco Canyon communities', b: 'Orders and warnings expand as the fire moves toward Riverside County.', l: W('https://www.fire.ca.gov/incidents/2024/9/9/airport-fire', 'CAL FIRE'), k: 'fire', order: 1 },
         { d: 'Sep 9', s: 'Caltrans', t: 'Ortega Highway (SR-74) closed', b: 'The main route between south OC and Lake Elsinore shuts down.', l: W('https://quickmap.dot.ca.gov', 'Caltrans QuickMap'), k: 'roads' },
         { d: 'Sep 10', s: 'Riverside County', t: 'Fire crosses into Riverside County; evacuations near Lake Elsinore and El Cariso', b: 'The Airport Fire passes 20,000 acres.', l: WIKI('Airport_Fire'), k: 'fire' },
-        { d: 'Sep 10', s: 'OC Public Works', t: 'County says its crew’s equipment likely sparked the fire', b: 'Workers moving boulders near Trabuco Creek Road.', l: WIKI('Airport_Fire'), k: 'fire' },
+        { d: 'Sep 10', s: 'OC Public Works', t: 'County says its crew’s equipment likely sparked the fire', b: 'Workers moving boulders near Trabuco Creek Road. CAL FIRE lists the cause as equipment.', l: W('https://www.fire.ca.gov/incidents/2024/9/9/airport-fire', 'CAL FIRE'), k: 'fire' },
         { d: 'Sep 10-11', s: 'South Coast AQMD', t: 'Smoke advisory across Orange and Riverside counties', b: 'Unhealthy air downwind of the fires; ash falls across south OC.', l: W('https://www.aqmd.gov', 'South Coast AQMD'), k: 'smoke' },
-        { d: 'Sep 11', s: 'NWS San Diego', t: 'Cooler, more humid air helps crews', b: 'Containment begins to grow. Final size about 23,500 acres, about 160 structures destroyed.', l: WIKI('Airport_Fire'), k: 'fire' }
+        { d: 'Sep 11', s: 'NWS San Diego', t: 'Cooler, more humid air helps crews', b: 'Containment begins to grow. Final size 23,526 acres; 160 structures destroyed and 34 damaged.', l: W('https://www.fire.ca.gov/incidents/2024/9/9/airport-fire', 'CAL FIRE'), k: 'fire' }
       ]
     },
     {
       id: 'milton', n: 'Milton 2024', kind: 'replay', d0: new Date(2024, 9, 6, 12), m: 9, start: 'Tampa, FL', zoom: 2.6,
-      banner: 'Replay of real events, Oct 6 to 12, 2024. Track is approximate from NHC advisories; risk scores are modeled.',
+      banner: 'Replay of real events, Oct 6 to 12, 2024. Track from the NHC best track; evacuation orders are the real county orders; risk scores are modeled.',
       ev: [
-        { n: 'Hurricane Milton', t: 'Milton', k: 'storm', tr: [[22.5, -93.8], [21.9, -90.6], [23.2, -87.3], [26.6, -83.5], [28.9, -78.6], [30.2, -73.5], [31.5, -68]], r: [210, 220, 230, 250, 240, 220, 200],
+        { n: 'Hurricane Milton', t: 'Milton', k: 'storm', tr: [[22.5, -94.8], [21.8, -92.2], [22.5, -88.8], [25.0, -84.8], [29.0, -79.5], [29.5, -69.3], [29.6, -64]], r: [210, 220, 230, 250, 240, 220, 200],
           p: [.75, 1, .95, .9, .6, .4, .3], hz: { storm: .98, flood: .88, power: .92, severe: .55 },
           m: [[27.2, -82.5, 'Landfall, Siesta Key']],
           roads: ['Sunshine Skyway Bridge (I-275) closed', 'Howard Frankland and Gandy bridges closed', 'I-75 and I-4 eastbound jammed with evacuees'],
           dest: 'inland and north, away from the coast and the storm’s right side' }
       ],
+      orders: [
+        { t: 1 + 2.5 / 24, when: 'Oct 7, 2:30 PM', by: 'Hillsborough County', title: 'Mandatory evacuation: Zones A and B and all mobile homes', c: [27.89, -82.5], r: 14, url: 'https://hcfl.gov/newsroom/2024/10/07/hillsborough-county-issues-mandatory-evacuation-for-zones-a-and-b-and-all-mobile-and-manufactured-homes-ahead-of-hurricane-milton', hz: 'storm' }
+      ],
+      people: [
+        { t: 1.3, text: 'Gas lines on Dale Mabry wrapping around the block', source: 'Reddit', kind: 'roads', la: 27.95, lo: -82.506, yes: 27, no: 3 },
+        { t: 2.4, text: 'I-75 north barely moving past Wesley Chapel', source: 'X', kind: 'roads', la: 28.24, lo: -82.35, yes: 52, no: 4 },
+        { t: 3.3, text: 'Water over Bayshore Blvd', source: 'Reddit', kind: 'flood', la: 27.92, lo: -82.48, yes: 12, no: 2 }
+      ],
       facts: [
         { d: 'Oct 5', s: 'National Hurricane Center', t: 'Milton forms in the southwest Gulf of Mexico', b: 'Forecasts point it toward Florida’s west coast.', l: W('https://www.nhc.noaa.gov/data/tcr/AL142024_Milton.pdf', 'NHC report'), k: 'storm' },
-        { d: 'Oct 7', s: 'National Hurricane Center', t: 'Milton explodes to Category 5 with 180 mph winds', b: 'One of the fastest intensifications on record in the Gulf.', l: WIKI('Hurricane_Milton'), k: 'storm' },
-        { d: 'Oct 8', s: 'Florida counties', t: 'Mandatory evacuations across Tampa Bay coastal zones', b: 'Millions are told to leave low-lying areas.', l: WIKI('Hurricane_Milton'), k: 'storm' },
+        { d: 'Oct 7, afternoon', s: 'National Hurricane Center', t: 'Milton peaks as a Category 5: 155 kt (about 180 mph), 895 mb', b: 'One of the fastest intensifications on record in the Gulf.', l: W('https://www.nhc.noaa.gov/data/tcr/AL142024_Milton.pdf', 'NHC report'), k: 'storm' },
+        { d: 'Oct 7, 2:30 PM', s: 'Hillsborough County', t: 'Mandatory evacuation: Zones A and B and all mobile homes', b: 'Pinellas and Pasco counties order Zones A to C to leave.', l: W('https://hcfl.gov/newsroom/2024/10/07/hillsborough-county-issues-mandatory-evacuation-for-zones-a-and-b-and-all-mobile-and-manufactured-homes-ahead-of-hurricane-milton', 'Hillsborough County'), k: 'storm', order: 1 },
+        { d: 'Oct 8, 10 PM CDT', s: 'National Hurricane Center', t: 'Advisory 16: hurricane and storm surge warnings for Tampa Bay', b: 'Storm surge of 10 to 15 ft possible in Tampa Bay.', l: W('https://www.nhc.noaa.gov/data/tcr/AL142024_Milton.pdf', 'NHC report'), k: 'storm' },
         { d: 'Oct 9', s: 'Florida Highway Patrol', t: 'Tampa Bay bridges close as winds rise', b: 'Sunshine Skyway and other bridges shut before landfall.', l: WIKI('Hurricane_Milton'), k: 'roads' },
-        { d: 'Oct 9', s: 'NWS', t: 'Tornado outbreak across South and Central Florida', b: 'Dozens of tornadoes ahead of the storm, a record for Florida.', l: WIKI('Hurricane_Milton'), k: 'severe' },
-        { d: 'Oct 9, ~8:30 PM', s: 'National Hurricane Center', t: 'Landfall near Siesta Key as a Category 3', b: 'Sustained winds near 120 mph.', l: W('https://www.nhc.noaa.gov/data/tcr/AL142024_Milton.pdf', 'NHC report'), k: 'storm' },
-        { d: 'Oct 10', s: 'NWS Tampa Bay', t: 'Extreme rain in St. Petersburg', b: 'Around 18 inches, a once-in-a-thousand-years total for the area.', l: WIKI('Hurricane_Milton'), k: 'flood' },
+        { d: 'Oct 9', s: 'NWS', t: 'Tornado outbreak across South and Central Florida', b: '45 tornadoes on land ahead of the storm.', l: W('https://www.nhc.noaa.gov/data/tcr/AL142024_Milton.pdf', 'NHC report'), k: 'severe' },
+        { d: 'Oct 9, ~8:30 PM EDT', s: 'National Hurricane Center', t: 'Landfall near Siesta Key as a Category 3', b: 'Sustained winds of 100 kt (about 115 mph).', l: W('https://www.nhc.noaa.gov/data/tcr/AL142024_Milton.pdf', 'NHC report'), k: 'storm' },
+        { d: 'Oct 9-10', s: 'National Hurricane Center', t: 'Extreme rain in St. Petersburg', b: '20.40 inches at one gauge near St. Petersburg.', l: W('https://www.nhc.noaa.gov/data/tcr/AL142024_Milton.pdf', 'NHC report'), k: 'flood' },
         { d: 'Oct 10', s: 'Florida utilities', t: 'More than 3 million customers without power', b: 'Outages stretch across the peninsula.', l: WIKI('Hurricane_Milton'), k: 'power' }
       ]
     },
@@ -91,9 +109,14 @@ window.A = window.A || {};
           m: [[35.705, -117.504, 'M6.4, Jul 4']],
           roads: ['SR-178 near Trona: cracked pavement, closed', 'Local roads in Ridgecrest: inspections'], dest: 'open ground, away from damaged buildings' }
       ],
+      orders: [],
+      people: [
+        { t: 0.05, text: 'Shaking felt hard in Ridgecrest, stuff off the shelves', source: 'Reddit', kind: 'quake', la: 35.623, lo: -117.671, yes: 64, no: 1 },
+        { t: 1.4, text: 'Gas smell near Trona Rd after the big one', source: 'X', kind: 'fire', la: 35.7, lo: -117.6, yes: 9, no: 3 }
+      ],
       facts: [
-        { d: 'Jul 4, 10:33 AM', s: 'USGS', t: 'M6.4 earthquake near Ridgecrest', b: 'Felt across Southern California and Las Vegas.', l: WIKI('2019_Ridgecrest_earthquakes'), k: 'quake' },
-        { d: 'Jul 4', s: 'USGS', t: 'Aftershock forecast issued', b: 'USGS warns of a small chance of an even larger quake in the coming days.', l: W('https://earthquake.usgs.gov/earthquakes/eventpage/ci38457511', 'USGS event page'), k: 'quake' },
+        { d: 'Jul 4, 10:33 AM', s: 'USGS', t: 'M6.4 earthquake near Ridgecrest', b: 'Felt across Southern California and Las Vegas.', l: W('https://earthquake.usgs.gov/earthquakes/eventpage/ci38443183', 'USGS event page'), k: 'quake' },
+        { d: 'Jul 4', s: 'USGS', t: 'Aftershock forecast issued', b: 'USGS warns of a small chance of an even larger quake in the coming days.', l: W('https://earthquake.usgs.gov/earthquakes/eventpage/ci38443183', 'USGS event page'), k: 'quake' },
         { d: 'Jul 5, 8:19 PM', s: 'USGS', t: 'M7.1 mainshock, the largest in Southern California in 20 years', b: 'The M6.4 turns out to have been a foreshock.', l: W('https://earthquake.usgs.gov/earthquakes/eventpage/ci38457511', 'USGS event page'), k: 'quake' },
         { d: 'Jul 5-6', s: 'Kern County Fire', t: 'Fires and gas leaks in Ridgecrest and Trona', b: 'Several structure fires after the M7.1.', l: WIKI('2019_Ridgecrest_earthquakes'), k: 'fire' },
         { d: 'Jul 6', s: 'Caltrans', t: 'SR-178 closed near Trona after the road cracked', b: 'Crews inspect roads and bridges across the region.', l: W('https://quickmap.dot.ca.gov', 'Caltrans QuickMap'), k: 'roads' },
