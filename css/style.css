@@ -171,7 +171,8 @@ ul.act{margin:4px 0;padding-left:18px;font-size:14px}
   #map{position:relative;height:52vh;min-height:320px}
   .panel{position:static;width:auto;max-height:none;border-radius:var(--r-lg) var(--r-lg) 0 0;margin-top:-16px;background:var(--surf)}
   .top{top:8px;right:8px;left:8px;max-width:none;align-items:stretch}
-  .seg{justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto}
+  .seg{justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity}
+  .seg button{flex:none;scroll-snap-align:start}
   .chip{align-self:flex-start}
   .zoomb{display:none}
   .tl{left:8px;right:8px;bottom:24px;top:auto;position:absolute}
