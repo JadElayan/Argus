@@ -10,15 +10,15 @@
   const css = `
 body.demo{cursor:none}
 body.demo .skip,body.demo #toast{display:none}
-#dm-cap{position:fixed;left:50%;bottom:34px;transform:translate(-50%,20px);z-index:90;background:rgba(11,12,14,.9);color:#fff;font:500 22px/1.3 Outfit,system-ui,sans-serif;padding:14px 26px;border-radius:16px;opacity:0;transition:opacity .45s,transform .45s;max-width:min(900px,92vw);text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.25);letter-spacing:-.01em}
+#dm-cap{position:fixed;left:50%;bottom:34px;transform:translate(-50%,20px);z-index:4000;background:rgba(11,12,14,.9);color:#fff;font:500 22px/1.3 Outfit,system-ui,sans-serif;padding:14px 26px;border-radius:16px;opacity:0;transition:opacity .45s,transform .45s;max-width:min(900px,92vw);text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.25);letter-spacing:-.01em}
 #dm-cap.on{opacity:1;transform:translate(-50%,0)}
 #dm-cap small{display:block;font-size:15px;opacity:.7;font-weight:400;margin-top:2px}
 .dm-hi{position:relative;z-index:3;border-radius:16px;box-shadow:0 0 0 4px #3d7bff,0 0 0 12px rgba(61,123,255,.18),0 20px 50px rgba(31,45,230,.18)!important;transition:box-shadow .5s}
 .dm-dim main>section:not(.dm-keep),.dm-dim footer{opacity:.35;transition:opacity .5s}
 main>section,footer{transition:opacity .5s}
-.mapcard.dm-full{position:fixed!important;inset:auto;z-index:50;border-radius:0!important;margin:0;transition:top .9s cubic-bezier(.65,0,.35,1),left .9s cubic-bezier(.65,0,.35,1),width .9s cubic-bezier(.65,0,.35,1),height .9s cubic-bezier(.65,0,.35,1),border-radius .9s}
-body.dm-mapfull #argus-walker{z-index:60}body.dm-mapfull #argus-bub{z-index:61}
-#dm-scr{position:fixed;inset:0;z-index:100;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;transition:opacity .7s}
+.mapcard.dm-full{position:fixed!important;inset:auto;z-index:3000;border-radius:0!important;margin:0;transition:top .9s cubic-bezier(.65,0,.35,1),left .9s cubic-bezier(.65,0,.35,1),width .9s cubic-bezier(.65,0,.35,1),height .9s cubic-bezier(.65,0,.35,1),border-radius .9s}
+body.dm-mapfull #argus-walker{z-index:3100}body.dm-mapfull #argus-bub{z-index:3101}
+#dm-scr{position:fixed;inset:0;z-index:5000;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;transition:opacity .7s}
 #dm-scr.off{opacity:0;pointer-events:none}
 #dm-stage{position:relative;display:flex;align-items:center;justify-content:center;gap:28px}
 #dm-m{height:260px;transition:transform .9s cubic-bezier(.34,1.56,.64,1)}
@@ -128,6 +128,7 @@ body.dm-mapfull #argus-walker{z-index:60}body.dm-mapfull #argus-bub{z-index:61}
     ev: [
       { n: 'Hurricane (simulated)', t: 'Simulated hurricane', k: 'storm', tr: [[23.2, -66.5], [25.3, -70.6], [27.6, -74.4], [30.0, -77.6], [32.6, -79.8], [34.9, -80.4], [36.8, -79.6]], r: [150, 175, 200, 220, 210, 170, 130],
         p: [.35, .55, .75, .95, 1, .5, .25], hz: { storm: .97, flood: .88, power: .9, severe: .5 },
+        w: [45, 65, 90, 115, 105, 60, 40],
         roads: ['I-26 westbound: lane reversal likely', 'US-17 coastal: flooding at high tide'], dest: 'inland and west, away from the coast' }
     ],
     facts: null
@@ -135,7 +136,7 @@ body.dm-mapfull #argus-walker{z-index:60}body.dm-mapfull #argus-bub{z-index:61}
   const view = v => { const b = document.querySelector(`[data-go="${v}"]`); if (b) b.click(); };
   function setSc(sc, la, lo, label) {
     A.S = sc; sc._orders = null;
-    if ($('#seg')) $('#seg').innerHTML = `<button aria-pressed="true">${sc.kind === 'replay' ? '<i>Replay</i> ' : '<i>Simulated</i> '}${A.esc(sc.n)}</button>`;
+
     if ($('#chip')) $('#chip').innerHTML = sc.kind === 'replay' ? '<span class="dot" style="background:#ffb21e"></span>Replay · real event, modeled scores' : '<span class="dot" style="background:#7a5cff"></span>Simulated scenario · not a real storm';
     if ($('#banner')) { $('#banner').hidden = false; $('#banner').textContent = sc.banner; } if(0) $('#banner').textContent = sc.banner;
     A.playing = false; A.T = 0; A.drawScenario(); A.drawLive(); A.drawTLDays();
@@ -209,6 +210,16 @@ body.dm-mapfull #argus-walker{z-index:60}body.dm-mapfull #argus-bub{z-index:61}
     await wait(3200);
     hi(null); hush();
 
+    /* Live today: WeatherNext 2 odds and local news for Orange County. */
+    const live = document.querySelector('#seg [data-s="week"]');
+    if (live) {
+      view('now'); live.click(); await wait(600);
+      say('And every day, for real: live odds from Google WeatherNext 2.', '64 forecast runs, plus local news and official updates found by Tavily');
+      await wait(2600);
+      view('week'); await wait(2600);
+      hush(); hi(null);
+    }
+
     /* 4. Outro: white screen, mascot hops left, the name slides in from the right. */
     rain(false); frame(false); WORD.classList.remove('in'); TAG.classList.remove('in');
     M.style.transform = 'translateX(16vw) scale(1.15)';
@@ -229,7 +240,7 @@ body.dm-mapfull #argus-walker{z-index:60}body.dm-mapfull #argus-bub{z-index:61}
   addEventListener('keydown', e => { if (e.key === 'r' || e.key === 'R') location.reload(); if (e.key === 'p' || e.key === 'P') paused = !paused; });
   /* Wait for the map and the sprite to load. */
   async function ready() {
-    for (let i = 0; i < 100; i++) { if (A.toScreen && A.toScreen(30, -90) && document.querySelector('#seg button')) break; await sleep(100); }
+    for (let i = 0; i < 100; i++) { if (A.toScreen && A.toScreen(30, -90) ) break; await sleep(100); }
     await sleep(600);
     if (new URLSearchParams(location.search).has('wait')) {
       const b = document.createElement('div'); b.id = 'dm-start'; b.textContent = 'Click to start the Argus demo'; document.body.appendChild(b);

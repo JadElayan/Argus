@@ -24,9 +24,8 @@ window.A = window.A || {};
   const alertCol = ev => /warning|emergency|evacuation/i.test(ev || '') ? '#dc2626' : /watch/i.test(ev || '') ? '#f97316' : '#eab308';
 
   let GEO, map, LY = {}, shown = false, ORD = [], pending = null;
-  A.T = 0; A.playing = true;
+  A.T = 0; A.playing = false;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (reduce) A.playing = false;
   const US_B = [[24.4, -125], [49.5, -66.8]];
   const zoomOf = k => Math.max(4, Math.min(11, 4 + Math.log2(k || 1)));
 
@@ -39,13 +38,13 @@ window.A = window.A || {};
     map.attributionControl.setPrefix(false);
     for (const n of ['alert', 'order', 'zone', 'track', 'q', 'mk', 'pin']) LY[n] = L.layerGroup().addTo(map);
     map.setView([39, -97], 4);
-    if (document.getElementById('map').clientWidth > 60) { map.fitBounds(US_B); shown = true; }
+    shown = true;
     map.on('click', e => {
       const la = e.latlng.lat, lo = e.latlng.lng;
       if (!A.inUS(la, lo)) { A.toast('Argus covers the United States only. Tap anywhere inside the US.'); return; }
       A.onPick(la, lo, null, false);
     });
-    new ResizeObserver(() => { const el = document.getElementById('map'); if (el.clientWidth > 60 && el.clientHeight > 60) { map.invalidateSize(); if (pending) { map.setView([pending[0], pending[1]], pending[2]); pending = null; } else if (!shown) map.fitBounds(US_B); shown = true; } }).observe(document.getElementById('map'));
+    new ResizeObserver(() => { const el = document.getElementById('map'); if (el.clientWidth > 60 && el.clientHeight > 60) { map.invalidateSize(); if (pending) { map.setView([pending[0], pending[1]], pending[2], { animate: false }); pending = null; } else if (!shown) map.fitBounds(US_B); shown = true; } }).observe(document.getElementById('map'));
     A.drawScenario(); A.drawLive(); A.drawPins();
     requestAnimationFrame(tick);
   };
@@ -96,7 +95,14 @@ window.A = window.A || {};
     }
     caption(cap.length ? cap.join('<br>') + `<div class="slg">${[...lg].map(k => k === 'storm' ? A.storm.legend() : A.fireViz.legend()).join('')}</div>` : '');
     /* Replay evacuation orders appear when they were issued. */
-    for (const o of ORD) { const on = T >= o.t && (o.end == null || T < o.end); if (on !== LY.order.hasLayer(o._c)) on ? LY.order.addLayer(o._c) : LY.order.removeLayer(o._c); }
+    let ordersChanged = false;
+    for (const o of ORD) {
+      const on = T >= o.t && (o.end == null || T < o.end);
+      if (on === LY.order.hasLayer(o._c)) continue;
+      if (on) LY.order.addLayer(o._c); else LY.order.removeLayer(o._c);
+      ordersChanged = true;
+    }
+    return ordersChanged;
   }
   /* One plain-words line under the map that says what the picture shows. */
   let capEl = null, capHTML = null;
@@ -125,7 +131,6 @@ window.A = window.A || {};
   A.drawPins = function () {
     if (!map) return;
     LY.pin.clearLayers();
-    for (const h of A.HELP || []) L.marker([h.la, h.lo], { icon: icon('<i class="hpin"></i>', 'help'), title: h.name }).addTo(LY.pin);
     if (A.HERE) L.marker([A.HERE.la, A.HERE.lo], { icon: icon('<i class="here"><b></b></i>', 'herepin'), interactive: false, zIndexOffset: 1000 }).addTo(LY.pin);
   };
   /* k: 1 = whole US, larger = closer (kept from the old map's scale). */
@@ -133,7 +138,7 @@ window.A = window.A || {};
     if (!map) return;
     const z = zoomOf(k), el = map.getContainer();
     if (el.clientWidth < 60 || el.clientHeight < 60) { pending = [la, lo, z]; return; } /* hidden: apply when shown */
-    if (now || reduce) map.setView([la, lo], z); else map.flyTo([la, lo], z, { duration: 1.1 });
+    if (now || reduce) map.setView([la, lo], z, { animate: false }); else map.flyTo([la, lo], z, { duration: 1.1 });
   };
   /* lat/lon -> page pixels (used by js/sprite.js) */
   A.toScreen = (la, lo) => { if (!map) return null; const p = map.latLngToContainerPoint([la, lo]), r = map.getContainer().getBoundingClientRect(); return [p.x + r.left, p.y + r.top]; };
@@ -143,12 +148,19 @@ window.A = window.A || {};
   A.legend = () => SEV.slice().reverse().map(([c, , n]) => `<span><i style="background:${c}"></i>${n}</span>`).join('');
 
   /* ---------- timeline ---------- */
-  let last = 0, lastDay = -1;
+  let last = 0;
   function tick(ts) {
     const dt = last ? Math.min(100, ts - last) : 0; last = ts;
-    if (A.playing) { A.T = (A.T + dt / 2200) % 7; update(); A.drawTL(); }
-    const d = Math.floor(A.T); if (d !== lastDay) { lastDay = d; A.onDay && A.onDay(d); }
+    if (A.playing) A.setT(A.T + dt / 2200);
     requestAnimationFrame(tick);
   }
-  A.setT = t => { A.T = t; update(); A.drawTL(); };
+  A.setT = (t, notify = true) => {
+    const day = Math.floor(A.T);
+    A.T = Math.min(6, t);
+    if (A.T === 6) A.playing = false;
+    const ordersChanged = update();
+    const dayChanged = day !== Math.floor(A.T);
+    A.drawTL(dayChanged);
+    if (notify && (dayChanged || ordersChanged)) A.onTime(dayChanged);
+  };
 })();
