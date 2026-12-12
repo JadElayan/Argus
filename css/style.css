@@ -328,3 +328,33 @@ details.more>.in>h4:first-child{margin-top:4px}
 .panel .pp-yn button[aria-pressed=true]{background:var(--blue);color:#fff;box-shadow:none}
 .panel .pp-sl input{accent-color:var(--blue)}
 .panel .pp-sk{background:linear-gradient(90deg,#7676800f,#7676801f,#7676800f);background-size:200% 100%}
+/* ===== Palette from the mascot: periwinkle body, deep navy outline, sky-blue cloud.
+   Status colors stay reserved for Stay / Prepare / Evacuate. ===== */
+:root{--ink:#0d1538;--mut:#5a6584;--blue:#3567e8;--peri:#4a7ff0;--sky:#a9cdfb;--navy:#0a1033}
+body{background:#2f6fc4;color:var(--ink)}
+::selection{background:#4a7ff033}
+/* ocean: brighter shallows near the coast, deeper blue toward the edges */
+#ocean stop:nth-child(1){stop-color:#6fb4f2}
+#ocean stop:nth-child(2){stop-color:#2a64bd}
+/* soft white aura around the US, so the covered area reads first */
+.l-shelf{display:block}
+.shelf{stroke:#fff}
+.olab{fill:#e6f1ff;opacity:.85}
+.st{fill:#f7f5f0;stroke:#c6cfe6}
+.st:hover{fill:#fff}
+.abbr{fill:#7d89aa}
+#hatch rect{fill:#cdd8ea}#hatch line{stroke:#cdd8ea}
+.nb{stroke:#b5c3dc}
+.nbl{fill:#6f7fa3}
+.inset{fill:#2a64bd;fill-opacity:.35;stroke:#ffffff55}
+.ml,.dl{stroke:#fff}
+/* accents in mascot blue */
+.btn,#play{background:var(--blue)}
+.btn:hover,#play:hover{background:#2a57cf}
+#q:focus{box-shadow:0 0 0 3px #4a7ff040}
+.tlb i{background:var(--blue)}
+.zoomb button,.zoomb button:hover,a,details.more>summary,.src{color:var(--blue)}
+.hd h1{color:var(--navy)}
+.rec p{color:#2b3352}
+.why{color:#2b3352}
+.cite{color:#2b3352}
