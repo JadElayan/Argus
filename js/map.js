@@ -140,6 +140,8 @@ window.A = window.A || {};
     const cx = (panelW() + W) / 2, t = d3.zoomIdentity.translate(cx - k * p[0], H / 2 - k * p[1]).scale(k);
     svg.transition().duration(now || reduce ? 0 : 1100).call(zoom.transform, t);
   };
+  /* lat/lon -> page pixels (used by js/sprite.js) */
+  A.toScreen = (la, lo) => { if (!proj || !svg) return null; const p = proj([lo, la]); if (!p) return null; const q = d3.zoomTransform(svg.node()).apply(p), b = svg.node().getBoundingClientRect(); return [q[0] + b.left, q[1] + b.top]; };
   A.zoomBy = f => svg.transition().call(zoom.scaleBy, f);
   A.zoomUS = () => svg.transition().duration(reduce ? 0 : 800).call(zoom.transform, d3.zoomIdentity);
   function onClick(e) {
