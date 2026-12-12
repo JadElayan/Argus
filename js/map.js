@@ -46,10 +46,10 @@ window.A = window.A || {};
     layout();
     requestAnimationFrame(tick);
   };
-  const wide = () => innerWidth > 760;
-  const panelW = () => wide() ? Math.min(420, W * .42) : 0;
+  const panelW = () => 0; /* the map has its own column now; nothing overlaps it */
   function layout() {
     const el = document.getElementById('map'); W = el.clientWidth; H = el.clientHeight;
+    if (W < 60 || H < 60) return; /* hidden view: lay out once it is shown */
     proj = d3.geoAlbersUsa().fitExtent([[panelW() + 24, 70], [W - 70, H - 90]], US);
     proj48 = d3.geoAlbers().scale(proj.scale()).translate(proj.translate());
     path = d3.geoPath(proj); path48 = d3.geoPath(proj48);
@@ -108,6 +108,7 @@ window.A = window.A || {};
     rescale();
   };
   function update() {
+    if (!proj) return;
     const T = A.T, a = Math.floor(T) % 7, b = Math.min(6, a + 1), f = T - Math.floor(T);
     for (const e of A.S.ev) {
       if (!e._z) continue;
@@ -136,7 +137,7 @@ window.A = window.A || {};
     rescale();
   };
   A.fly = function (la, lo, k, now) {
-    const p = pxy(la, lo); if (!p) return;
+    if (!proj || W < 60 || H < 60) return; const p = pxy(la, lo); if (!p) return;
     const cx = (panelW() + W) / 2, t = d3.zoomIdentity.translate(cx - k * p[0], H / 2 - k * p[1]).scale(k);
     svg.transition().duration(now || reduce ? 0 : 1100).call(zoom.transform, t);
   };

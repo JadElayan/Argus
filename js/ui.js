@@ -255,6 +255,17 @@ window.A = window.A || {};
   $('#play').onclick = () => { A.playing = !A.playing; $('#play').textContent = A.playing ? 'Pause' : 'Play'; $('#play').setAttribute('aria-label', A.playing ? 'Pause' : 'Play'); };
   $('#zin').onclick = () => A.zoomBy(1.6); $('#zout').onclick = () => A.zoomBy(1 / 1.6); $('#zus').onclick = () => A.zoomUS();
 
+  /* ---------- views: one section at a time in the middle column ---------- */
+  A.view = v => {
+    const app = $('.app'); if (!app) return;
+    app.dataset.view = v;
+    document.querySelectorAll('[data-go]').forEach(b => b.setAttribute('aria-current', b.dataset.go === v ? 'page' : 'false'));
+    const m = $('#main'); if (m && v !== 'map') m.scrollTop = 0;
+    if (v !== 'map' && innerWidth <= 1180) scrollTo(0, 0);
+  };
+  document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => A.view(b.dataset.go));
+  A.view('now');
+
   /* ---------- boot ---------- */
   A.S = A.SC[0];
   renderSeg(); chip(); A.drawTLDays();
