@@ -59,6 +59,10 @@ window.A = window.A || {};
       banner: 'Replay of real events, Oct 6 to 12, 2024. Track from the NHC best track; risk scores are modeled.',
       ev: [
         { n: 'Hurricane Milton', t: 'Milton', k: 'storm', tr: [[22.5, -94.8], [21.8, -92.2], [22.5, -88.8], [25.0, -84.8], [29.0, -79.5], [29.5, -69.3], [29.8, -64.5]] /* Oct 6-11 NHC best track at 12 UTC; Oct 12 point extends the path past dissipation (00 UTC Oct 12) */, r: [210, 220, 230, 250, 240, 220, 200],
+          /* Max wind (kt) and wind radii (nm, NE/SE/SW/NW for 34/50/64 kt) at 12 UTC each day: approximate, after the NHC report (AL142024). */
+          w: [60, 140, 125, 120, 70, 55, 45],
+          rad: [[[70, 60, 40, 60], [30, 25, 0, 20], null], [[80, 70, 50, 70], [40, 35, 25, 30], [25, 20, 15, 20]], [[110, 90, 70, 100], [50, 40, 30, 45], [30, 25, 20, 25]],
+            [[150, 120, 100, 180], [70, 60, 50, 80], [45, 35, 30, 45]], [[200, 160, 120, 220], [90, 70, 40, 90], [40, 30, 0, 20]], [[220, 180, 120, 200], [90, 60, 0, 60], null], [[200, 160, 100, 180], null, null]],
           p: [.75, 1, .95, .9, .6, .4, .3], hz: { storm: .98, flood: .88, power: .92, severe: .55 },
           m: [[27.2, -82.5, 'Landfall, Siesta Key']],
           roads: ['Sunshine Skyway Bridge (I-275) closed', 'Howard Frankland and Gandy bridges closed', 'I-75 and I-4 eastbound jammed with evacuees'],
