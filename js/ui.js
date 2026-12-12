@@ -56,7 +56,6 @@ window.A = window.A || {};
   const weather = { fire: 'Fire weather', flood: 'Heavy rain', heat: 'Extreme heat', winter: 'Heavy snow or extreme cold', power: 'Strong wind' };
   const hazardName = k => M[k].fc ? weather[k] : A.HN[k].n;
   const until = a => a.ends ? ' · Until ' + new Date(a.ends).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }) : '';
-  const activeAlerts = () => (A.live.point || []).filter(a => !a.ends || Date.parse(a.ends) > Date.now());
 
   function recommendation({ order, alert, h }) {
     if (order) return {
@@ -65,7 +64,7 @@ window.A = window.A || {};
     };
     if (alert) return {
       label: 'Prepare', title: alert.event, source: (alert.sender || 'National Weather Service') + until(alert),
-      url: alert.url, action: ACT[h][0]
+      url: alert.url, action: h ? ACT[h][0] : 'Read the official alert for local instructions'
     };
     if (A.S.id !== 'week') {
       const day = Math.floor(A.T);
@@ -80,20 +79,20 @@ window.A = window.A || {};
       const r = M[h];
       return { label: 'Prepare', title: hazardName(h), source: `${pct(r.pk)}% of ${r.fc.model} runs meet the threshold ${dayLong(r.pd)}`, action: ACT[h][0] };
     }
-    const other = activeAlerts()[0];
+    const other = A.activeAlerts()[0];
     if (other) return { label: 'Local alert', title: other.event, source: (other.sender || 'National Weather Service') + until(other), url: other.url };
     if (A.live.point === undefined || A.fc === undefined) return { label: 'Checking', title: 'Looking up local conditions' };
     if (!A.live.point) return { label: 'Limited data', title: 'Local alerts unavailable', source: 'Check the National Weather Service for current alerts.', url: A.SRC.alerts[1] };
     return {
       label: 'Stay informed', title: 'No active NWS alerts',
-      source: Object.values(M).some(r => r.fc) ? 'No available weather forecast reaches the 30% preparation threshold this week.' : 'Live forecasts are unavailable. Check the National Weather Service for updates.'
+      source: Object.values(M).some(r => r.fc) ? 'The available forecasts are below the 30% preparation threshold.' : 'Live forecasts are unavailable. Check the National Weather Service for updates.'
     };
   }
 
   function renderRec() {
     const L = A.level(M), rec = recommendation(L);
-    const unavailable = A.S.id === 'week' && A.live.point === null;
-    const tone = unavailable && !L.h ? 'limited' : L.lv;
+    const unavailable = A.S.id === 'week' && A.live.point == null;
+    const tone = !L.h && L.lv === 'stay' && (unavailable || A.fc === undefined || A.activeAlerts().length) ? 'limited' : L.lv;
     const source = rec.url ? link(rec.url, rec.source) : esc(rec.source);
     $('#rec').innerHTML = `<div class="rec ${tone}">
       <div class="rec-head"><div>
@@ -110,7 +109,7 @@ window.A = window.A || {};
     </div>`;
     $('#rec').querySelectorAll('button').forEach(b => b.onclick = () => A.view(b.dataset.view));
     $('#mas').innerHTML = A.mascot(L.lv, 50);
-    const alerts = A.S.id === 'week' ? activeAlerts() : [];
+    const alerts = A.activeAlerts();
     const featured = L.alert || (!L.order && !L.h ? alerts[0] : null);
     const more = alerts.filter(a => a !== featured && !(L.order && a.url === L.order.url));
     $('#official').innerHTML = more.length ? `<h2>Other local alerts</h2><ul class="off">${more.map(a => `<li>${link(a.url, a.event)} · ${esc(a.sender || 'NWS')}${esc(until(a))}</li>`).join('')}</ul>` : '';
@@ -185,6 +184,7 @@ window.A = window.A || {};
     const roads = [...new Set(A.S.ev.filter(e => A.gain(e, A.HERE.la, A.HERE.lo, Math.min(6, Math.floor(A.T))) > .02 || A.geo.dist(A.HERE.la, A.HERE.lo, ...A.evAt(e, 0)) < 250).flatMap(e => e.roads || []))];
     return `<div class="sos"><div><b>911</b>Life-threatening emergency</div><div><b>211</b>Shelter, food and local help</div></div>
     ${L.order ? `<h4>${replay ? 'Order in this replay' : 'Official order'}</h4><p>${link(L.order.url, L.order.title)} · ${esc(L.order.by)}</p>` : ''}
+    ${L.alert && !h ? `<h4>Local alert</h4><p>${link(L.alert.url, L.alert.event)}</p>` : ''}
     ${h && !L.order ? `<h4>${esc(L.alert?.event || hazardName(h.k))}</h4><ul class="act">${ACT[h.k].map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}
     ${roads.length && replay ? `<h4>Road closures during this event</h4><ul class="act">${roads.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
     <h4>Find local help</h4>
@@ -211,7 +211,22 @@ window.A = window.A || {};
   }
   A.rerender = () => { if (A.HERE) renderAll(); };
   A.onDay = d => { document.querySelectorAll('.days [data-t]').forEach(x => x.classList.toggle('on', +x.dataset.t === d)); };
-  A.setPlace = async function (la, lo, label, k, example = false) {
+  let alertTimer;
+  async function checkAlerts(place) {
+    const alerts = await A.pointAlerts(place.la, place.lo);
+    if (A.HERE !== place) return;
+    A.live.point = alerts;
+    A.live.checked = new Date();
+    renderAll();
+    const next = Math.min(Date.now() + 300000, ...A.activeAlerts().filter(a => a.ends).map(a => Date.parse(a.ends)));
+    alertTimer = setTimeout(() => {
+      if (A.HERE !== place || A.S.id !== 'week') return;
+      if (alerts?.length !== A.activeAlerts().length) renderAll();
+      checkAlerts(place);
+    }, Math.max(1000, next - Date.now()));
+  }
+  A.setPlace = function (la, lo, label, k, example = false) {
+    clearTimeout(alertTimer);
     A.playing = false;
     A.setT(0, false);
     const place = { la, lo, label, example };
@@ -221,12 +236,7 @@ window.A = window.A || {};
     document.dispatchEvent(new CustomEvent('argus:place', { detail: { ...place, scenario: A.S.id } }));
     renderAll();
     if (k !== 'stay') A.fly(la, lo, k || 32);
-    if (A.S.id !== 'week') return;
-    const alerts = await A.pointAlerts(la, lo);
-    if (A.HERE !== place) return;
-    A.live.point = alerts;
-    A.live.checked = new Date();
-    renderAll();
+    if (A.S.id === 'week') return checkAlerts(place);
   };
   A.onPick = (la, lo, label, isEv) => { const n = nearest(la, lo); A.setPlace(la, lo, label ? label + ' area' : (n.d < 25 ? 'Near ' : '') + (n.d < 60 ? n.c.n + ', ' + n.c.s : 'Map point'), 'stay'); };
   let tt; A.toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2800); };

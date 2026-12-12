@@ -68,12 +68,14 @@ window.A = window.A || {};
   const active = a => !a.ends || Date.parse(a.ends) > Date.now();
   const priority = a => !a ? 0 : /warning/i.test(a.event) ? 3 : /watch/i.test(a.event) ? 2 : /advisory/i.test(a.event) ? 1 : 0;
 
+  A.activeAlerts = () => A.S.id === 'week' ? (A.live.point || []).filter(active).sort((a, b) => priority(b) - priority(a)) : [];
+
   A.model = function (la, lo) {
     const S = A.S, out = {};
     const alerts = {};
-    if (S.id === 'week') for (const a of A.live?.point || []) {
+    for (const a of A.activeAlerts()) {
       const k = A.alertHz(a.event);
-      if (k && active(a) && (!alerts[k] || priority(a) > priority(alerts[k]))) alerts[k] = a;
+      if (k) alerts[k] ??= a;
     }
     for (const h of A.HZ) {
       const b = base(h.k, la, lo, S.m), live = alerts[h.k] || null;
@@ -115,7 +117,7 @@ window.A = window.A || {};
   A.orderAt = function (la, lo, t) {
     const S = A.S;
     if (S.id === 'week') {
-      const a = ((A.live && A.live.point) || []).find(x => active(x) && /evacuation immediate/i.test(x.event || ''));
+      const a = A.activeAlerts().find(x => /evacuation immediate/i.test(x.event));
       return a ? { by: a.sender || 'National Weather Service', title: a.headline || a.event, when: a.sent ? new Date(a.sent).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'Now', url: a.url, hz: A.alertHz(a.event) || 'fire', live: true } : null;
     }
     let best = null;
@@ -131,18 +133,16 @@ window.A = window.A || {};
     const H = A.HERE || {}, o = A.orderAt(la == null ? H.la : la, lo == null ? H.lo : lo, t == null ? (A.T || 0) : t);
     if (o) return { lv: 'evac', h: o.hz, order: o, alert: null };
     const day = Math.floor(t ?? A.T);
-    let alert = null, h = null, peak = null, highest = 0;
+    const alert = A.activeAlerts().find(a => priority(a) > 0);
+    if (alert) return { lv: 'prep', h: A.alertHz(alert.event), order: null, alert };
+    let peak = null, highest = 0;
     for (const { k } of A.HZ) {
       const r = M[k];
-      if (r.live && active(r.live) && priority(r.live) > priority(alert)) {
-        alert = r.live;
-        h = k;
-      }
       if (A.S.id === 'week' && !r.fc) continue;
       const score = A.S.kind === 'replay' ? r.days[day] : r.pk;
       if (score >= .3 && score > highest) { peak = k; highest = score; }
     }
-    return { lv: alert || peak ? 'prep' : 'stay', h: h || peak, order: null, alert };
+    return { lv: peak ? 'prep' : 'stay', h: peak, order: null, alert: null };
   };
 
   A.SRC = {
