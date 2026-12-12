@@ -68,11 +68,12 @@ window.A = window.A || {};
       url: alert.url, action: h ? ACT[h][0] : 'Read the official alert for local instructions'
     };
     if (A.S.id !== 'week') {
-      const day = Math.floor(A.T);
+      const showPeak = A.S.kind === 'sim' && h;
+      const day = showPeak ? M[h].pd : Math.floor(A.T);
       const top = h || A.HZ.reduce((a, b) => M[a.k].days[day] >= M[b.k].days[day] ? a : b).k;
       return {
         label: h ? 'Prepare' : 'Stay', title: hazardName(top),
-        source: `${pct(M[top].days[day])}% · Modeled estimate for ${dayLong(day)}`,
+        source: `${pct(M[top].days[day])}% · ${showPeak ? 'Simulated peak' : 'Modeled estimate for'} ${dayLong(day)}`,
         action: h ? ACT[h][0] : 'No modeled risk reaches 30% on this day'
       };
     }
@@ -166,11 +167,13 @@ window.A = window.A || {};
       }
       return `<div class="hz"><button data-hz="${h.k}" aria-expanded="${o}">${A.emblem(h.k, 26)}<span class="hn">${hazardName(h.k)}<small>${esc(source)} · ${r.days.includes(null) ? 'Partial forecast' : r.pk === 0 ? '0% each day' : 'Peak ' + dayLong(r.pd)}</small></span><span class="hp" style="color:${rc(r.pk)}">${pct(r.pk)}%</span><span class="hb"><i style="width:${pct(r.pk)}%;background:${A.COL[h.k]}"></i><s style="left:30%"></s><s style="left:70%"></s></span></button>${det}</div>`;
     };
-    const top = list.filter(x => x.r.fc || x.r.live || x.r.pk >= .12 || x.h.k === OPEN).slice(0, 5);
-    if (!top.length) top.push(list[0]);
+    const live = A.S.id === 'week';
+    const top = live ? list.filter(x => x.r.fc) : list.filter(x => x.r.pk >= .12 || x.h.k === OPEN).slice(0, 5);
+    if (!live && !top.length) top.push(list[0]);
     const rest = list.filter(x => !top.includes(x));
+    const more = live ? 'Demo estimates' : 'Other risks';
     return top.map(row).join('') +
-      (rest.length ? `<details class="more"${rest.some(x => x.h.k === OPEN) ? ' open' : ''}><summary>Other risks (${rest.length})</summary><div class="in">${rest.map(row).join('')}</div></details>` : '');
+      (rest.length ? `<details class="more"${rest.some(x => x.h.k === OPEN) ? ' open' : ''}><summary>${more} (${rest.length})</summary><div class="in">${rest.map(row).join('')}</div></details>` : '');
   }
   function feedTab() {
     if (A.S.kind === 'replay') {
@@ -207,10 +210,17 @@ window.A = window.A || {};
   function renderAll() {
     M = A.model(A.HERE.la, A.HERE.lo);
     const L = renderRec();
-    if (!OPEN) OPEN = L.h || null;
+    if (!OPEN && L.h && (A.S.id !== 'week' || M[L.h].fc)) OPEN = L.h;
     A.drawPins();
     $('#loc').textContent = A.S.id === 'week' ? 'Hazards near ' + A.HERE.label.replace(/^Near /, '') : A.HERE.label;
     $('#week-h').textContent = A.S.kind === 'replay' ? '7-day replay' : 'The next 7 days';
+    let intro = 'Select a hazard to see the daily estimates.';
+    if (A.S.id === 'week') {
+      if (A.fc === undefined) intro = 'Checking the local forecast…';
+      else if (!Object.values(M).some(r => r.fc)) intro = 'Live forecasts are unavailable for this location.';
+      else intro = 'Each percentage shows the share of forecast runs that meet a weather threshold.';
+    }
+    $('#week-h + .lede').textContent = intro;
     chip();
     renderSections();
   }
