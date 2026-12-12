@@ -38,13 +38,13 @@ window.A = window.A || {};
     map.attributionControl.setPrefix(false);
     for (const n of ['alert', 'order', 'zone', 'track', 'q', 'mk', 'pin']) LY[n] = L.layerGroup().addTo(map);
     map.setView([39, -97], 4);
-    if (document.getElementById('map').clientWidth > 60) { map.fitBounds(US_B); shown = true; }
+    shown = true;
     map.on('click', e => {
       const la = e.latlng.lat, lo = e.latlng.lng;
       if (!A.inUS(la, lo)) { A.toast('Argus covers the United States only. Tap anywhere inside the US.'); return; }
       A.onPick(la, lo, null, false);
     });
-    new ResizeObserver(() => { const el = document.getElementById('map'); if (el.clientWidth > 60 && el.clientHeight > 60) { map.invalidateSize(); if (pending) { map.setView([pending[0], pending[1]], pending[2]); pending = null; } else if (!shown) map.fitBounds(US_B); shown = true; } }).observe(document.getElementById('map'));
+    new ResizeObserver(() => { const el = document.getElementById('map'); if (el.clientWidth > 60 && el.clientHeight > 60) { map.invalidateSize(); if (pending) { map.setView([pending[0], pending[1]], pending[2], { animate: false }); pending = null; } else if (!shown) map.fitBounds(US_B); shown = true; } }).observe(document.getElementById('map'));
     A.drawScenario(); A.drawLive(); A.drawPins();
     requestAnimationFrame(tick);
   };
@@ -138,7 +138,7 @@ window.A = window.A || {};
     if (!map) return;
     const z = zoomOf(k), el = map.getContainer();
     if (el.clientWidth < 60 || el.clientHeight < 60) { pending = [la, lo, z]; return; } /* hidden: apply when shown */
-    if (now || reduce) map.setView([la, lo], z); else map.flyTo([la, lo], z, { duration: 1.1 });
+    if (now || reduce) map.setView([la, lo], z, { animate: false }); else map.flyTo([la, lo], z, { duration: 1.1 });
   };
   /* lat/lon -> page pixels (used by js/sprite.js) */
   A.toScreen = (la, lo) => { if (!map) return null; const p = map.latLngToContainerPoint([la, lo]), r = map.getContainer().getBoundingClientRect(); return [p.x + r.left, p.y + r.top]; };
