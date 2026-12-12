@@ -122,6 +122,9 @@
 
   async function place(d) {
     if (!d || !isFinite(d.la) || !isFinite(d.lo)) return;
+    /* Ignore a late event for a place the app has already moved on from. */
+    const H = window.A && window.A.HERE;
+    if (H && (H.la !== d.la || H.lo !== d.lo)) return;
     const key = [(+d.la).toFixed(3), (+d.lo).toFixed(3), d.scenario || ''].join('|');
     if (key === last) return;
     last = key;
