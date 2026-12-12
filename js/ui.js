@@ -235,9 +235,10 @@ window.A = window.A || {};
   function renderSeg() {
     const what = { week: 'Live alerts for today', airport: 'Wildfire, Orange County, Sept 2024', milton: 'Hurricane, Florida, Oct 2024', ridge: 'Earthquakes, Kern County, July 2019' };
     $('#seg').innerHTML = A.SC.map(s => `<button aria-pressed="${s === A.S}" data-s="${s.id}"><b>${s.kind === 'replay' ? esc(s.n) : 'Today'}</b><span>${esc(what[s.id] || '')}</span></button>`).join('');
-    $('#seg').querySelectorAll('button').forEach(b => b.onclick = () => { $('#pastm').open = false; setScenario(b.dataset.s); });
-    $('#pasts').textContent = A.S.kind === 'replay' ? 'Replay: ' + A.S.n : 'Past disasters';
-    $('#pastm').classList.toggle('on', A.S.kind === 'replay');
+    const pm = $('#pastm'), ps = $('#pasts');
+    $('#seg').querySelectorAll('button').forEach(b => b.onclick = () => { if (pm) pm.open = false; setScenario(b.dataset.s); });
+    if (ps) ps.textContent = A.S.kind === 'replay' ? 'Replay: ' + A.S.n : 'Past disasters';
+    if (pm) pm.classList.toggle('on', A.S.kind === 'replay');
   }
   function setScenario(id) {
     A.S = A.SC.find(s => s.id === id); renderSeg(); chip();
@@ -257,8 +258,8 @@ window.A = window.A || {};
   A.drawTLDays = () => { $('#tld').innerHTML = [...Array(7)].map((_, t) => `<button data-t="${t}">${A.dayShort(t)}</button>`).join(''); $('#tld').querySelectorAll('button').forEach(b => b.onclick = () => { A.playing = false; $('#play').textContent = 'Play'; $('#play').setAttribute('aria-label', 'Play'); A.setT(+b.dataset.t); }); A.drawTL(); };
   A.drawTL = () => { A.onTime && A.onTime(); const d = Math.floor(A.T); $('#tlf').style.width = (A.T / 7 * 100) + '%'; document.querySelectorAll('#tld button').forEach(b => b.classList.toggle('on', +b.dataset.t === d)); };
   $('#play').onclick = () => { A.playing = !A.playing; $('#play').textContent = A.playing ? 'Pause' : 'Play'; $('#play').setAttribute('aria-label', A.playing ? 'Pause' : 'Play'); };
-  $('#leg').innerHTML = '<b>Impact</b>' + A.legend();
-  $('#zme').onclick = () => {
+  if ($('#leg')) $('#leg').innerHTML = '<b>Impact</b>' + A.legend();
+  if ($('#zme')) $('#zme').onclick = () => {
     if (!navigator.geolocation) return A.toast('This browser can’t share a location. Type an address instead.');
     A.toast('Asking for your location…');
     navigator.geolocation.getCurrentPosition(p => {
