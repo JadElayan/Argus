@@ -100,7 +100,7 @@ window.A = window.A || {};
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function verdict() {
     const rec = document.querySelector('#rec .rec');
-    return rec ? `<b>${esc(rec.querySelector('.lv').textContent)}.</b> ${esc(rec.querySelector('.verdict').textContent)}` : 'Pick a spot and I’ll check it.';
+    return rec ? `<b>${esc(rec.querySelector('.lv').textContent)}</b> ${esc(rec.querySelector('.verdict').textContent)}` : 'Pick a spot and I’ll check it.';
   }
   /* "At work": walk over, check sources one by one, then report. */
   async function work() {

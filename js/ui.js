@@ -56,7 +56,7 @@ window.A = window.A || {};
   }
   const weather = { fire: 'Fire weather', flood: 'Heavy rain', heat: 'Extreme heat', winter: 'Heavy snow or extreme cold', power: 'Strong wind' };
   const hazardName = k => M[k].fc ? weather[k] : A.HN[k].n;
-  const until = a => a.ends ? ' · Until ' + new Date(a.ends).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }) : '';
+  const until = a => a.ends ? 'Until ' + new Date(a.ends).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }) : '';
 
   function recommendation({ order, alert, h }) {
     if (order) return {
@@ -64,7 +64,7 @@ window.A = window.A || {};
       url: order.url, action: 'Read the official order'
     };
     if (alert) return {
-      label: 'Prepare', title: alert.event, source: (alert.sender || 'National Weather Service') + until(alert),
+      label: 'Prepare', title: alert.event, source: alert.sender || 'National Weather Service', time: until(alert),
       url: alert.url, action: h ? ACT[h][0] : 'Read the official alert for local instructions'
     };
     if (A.S.id !== 'week') {
@@ -81,7 +81,7 @@ window.A = window.A || {};
       return { label: 'Prepare', title: hazardName(h), source: `${pct(r.pk)}% of ${r.fc.model} runs meet the threshold ${dayLong(r.pd)}`, action: ACT[h][0] };
     }
     const other = A.activeAlerts()[0];
-    if (other) return { label: 'Local alert', title: other.event, source: (other.sender || 'National Weather Service') + until(other), url: other.url };
+    if (other) return { label: 'Local alert', title: other.event, source: other.sender || 'National Weather Service', time: until(other), url: other.url };
     if (A.live.point === undefined || A.fc === undefined) return { label: 'Checking', title: 'Looking up local conditions' };
     if (!A.live.point) return { label: 'Limited data', title: 'Local alerts unavailable', source: 'Check the National Weather Service for current alerts.', url: A.SRC.alerts[1] };
     return {
@@ -94,14 +94,13 @@ window.A = window.A || {};
     const L = A.level(M), rec = recommendation(L);
     const limited = A.S.id === 'week' && (A.live.point == null || !A.fc || A.activeAlerts().length);
     const tone = L.lv === 'stay' && limited ? 'limited' : L.lv;
-    const source = rec.url ? link(rec.url, rec.source) : esc(rec.source);
+    const source = rec.url && !L.order ? link(rec.url, rec.source) : esc(rec.source);
     $('#rec').innerHTML = `<div class="rec ${tone}">
       <div class="rec-head"><div>
-        <p class="lv">${esc(rec.label)}</p>
-        <h1 class="verdict">${esc(rec.title)}</h1>
-        ${source ? `<p class="rec-source">${source}</p>` : ''}
-      </div><span class="rec-m" aria-hidden="true">${A.mascot(L.lv, 58)}</span></div>
-      ${rec.action && !L.order ? `<p class="rec-action">${esc(rec.action)}.</p>` : ''}
+        <h2 class="verdict">${esc(rec.title)}</h2>
+        ${source ? `<p class="rec-source">${source}${rec.time ? `<span>${esc(rec.time)}</span>` : ''}</p>` : ''}
+      </div><span class="rec-m" aria-hidden="true">${A.mascot(L.lv, 62)}</span></div>
+      <p class="rec-action"><strong class="lv">${esc(rec.label)}.</strong>${rec.action && !L.order ? ` ${esc(rec.action)}.` : ''}</p>
       <div class="rec-links">
         ${L.order ? link(rec.url, rec.action) : ''}
         <button type="button" data-view="help">What to do</button>
@@ -113,7 +112,7 @@ window.A = window.A || {};
     const alerts = A.activeAlerts();
     const featured = L.alert || (!L.order && !L.h ? alerts[0] : null);
     const more = alerts.filter(a => a !== featured && !(L.order && a.url === L.order.url));
-    $('#official').innerHTML = more.length ? `<h2>Other local alerts</h2><ul class="off">${more.map(a => `<li>${link(a.url, a.event)} · ${esc(a.sender || 'NWS')}${esc(until(a))}</li>`).join('')}</ul>` : '';
+    $('#official').innerHTML = more.length ? `<h2>Other local alerts</h2><ul class="off">${more.map(a => `<li>${link(a.url, a.event)} · ${esc(a.sender || 'NWS')} ${esc(until(a))}</li>`).join('')}</ul>` : '';
     return L;
   }
   A.onTime = dayChanged => {
@@ -146,7 +145,7 @@ window.A = window.A || {};
     return `<div class="backed"><span>Backed by</span>${[...seen].slice(0, 5).map(([h, s]) => `<a class="cite" href="${esc(s[1])}" target="_blank" rel="noopener" title="${esc(s[0])}"><img src="https://www.google.com/s2/favicons?domain=${esc(h)}&sz=32" alt="" width="14" height="14" loading="lazy">${esc(h)}</a>`).join('')}</div>`;
   }
   function riskTab() {
-    const list = A.HZ.map(h => ({ h, r: M[h.k] })).sort((a, b) => b.r.pk - a.r.pk);
+    const list = A.HZ.map(h => ({ h, r: M[h.k] })).sort((a, b) => Number(!!b.r.live) - Number(!!a.r.live) || Number(!!b.r.fc) - Number(!!a.r.fc) || b.r.pk - a.r.pk);
     const row = ({ h, r }) => {
       const source = r.fc ? (h.k === 'power' && r.fc.extra?.gust ? 'Wind forecasts' : r.fc.model) : A.S.kind === 'replay' ? 'Replay estimate' : 'Demo estimate';
       const o = OPEN === h.k;
@@ -156,7 +155,7 @@ window.A = window.A || {};
         det = `<div class="det"><div class="days">${r.days.map((p, t) => p === null
           ? `<div data-t="${t}"><b aria-label="Forecast unavailable">—</b><span>${A.dayShort(t)}</span></div>`
           : `<div data-t="${t}"><b>${pct(p)}%</b><i style="height:${Math.max(3, p * 64)}px;background:${rc(p)}"></i><span>${A.dayShort(t)}</span></div>`).join('')}</div>
-        <p class="trend">${esc(trend(r))}</p>
+        ${r.live && r.fc ? `<p class="trend">${link(r.live.url, r.live.event)} is in effect. The chart shows the weather model results separately.</p>` : `<p class="trend">${esc(trend(r))}</p>`}
         <p class="why">${esc(w.t)}</p>
         ${r.fc ? backed(rcpt.map(x => A.SRC[x.src])) : ''}
         <details class="more"><summary>Sources and details</summary><div class="in">
@@ -166,7 +165,7 @@ window.A = window.A || {};
       }
       return `<div class="hz"><button data-hz="${h.k}" aria-expanded="${o}">${A.emblem(h.k, 26)}<span class="hn">${hazardName(h.k)}<small>${esc(source)} · ${r.days.includes(null) ? 'Partial forecast' : r.pk === 0 ? '0% each day' : 'Peak ' + dayLong(r.pd)}</small></span><span class="hp" style="color:${rc(r.pk)}">${pct(r.pk)}%</span><span class="hb"><i style="width:${pct(r.pk)}%;background:${A.COL[h.k]}"></i><s style="left:30%"></s><s style="left:70%"></s></span></button>${det}</div>`;
     };
-    const top = list.filter(x => x.r.pk >= .12 || x.r.live || x.h.k === OPEN).slice(0, 3);
+    const top = list.filter(x => x.r.fc || x.r.live || x.r.pk >= .12 || x.h.k === OPEN).slice(0, 5);
     if (!top.length) top.push(list[0]);
     const rest = list.filter(x => !top.includes(x));
     return top.map(row).join('') +
@@ -201,14 +200,16 @@ window.A = window.A || {};
     <h4>Where the numbers come from</h4>
     <p>Open-Meteo supplies Google WeatherNext 2 and ECMWF IFS forecasts. Open a forecast row to see the threshold and the number of runs that met it on the peak day.</p>
     <p>Demo estimates use a background model. Recent USGS earthquake reports can raise the shaking estimate. Replay estimates use historical scenarios. Neither type of estimate is an official forecast.</p>
+    <h4>About Argus</h4><p>Built for Claude x Tavily Build Day 2026. Follow official orders.</p>
     <h4>Location privacy</h4><p>Argus sends searches to OpenStreetMap to find the location. It uses the location to request forecasts, alerts and local reports.</p></div>`;
   }
   function renderAll() {
     M = A.model(A.HERE.la, A.HERE.lo);
     const L = renderRec();
-    if (!OPEN || M[OPEN].pk < .1) OPEN = L.h || null;
+    if (!OPEN) OPEN = L.h || null;
     A.drawPins();
-    $('#loc').innerHTML = `<b>${esc(A.HERE.label)}</b>${A.HERE.example ? '<span>Example location</span>' : ''}`;
+    $('#loc').textContent = A.S.id === 'week' ? 'Hazards near ' + A.HERE.label : A.HERE.label;
+    $('#week-h').textContent = A.S.kind === 'replay' ? '7-day replay' : 'The next 7 days';
     chip();
     renderSections();
   }
@@ -234,6 +235,7 @@ window.A = window.A || {};
     A.setT(0, false);
     const place = { la, lo, label, example };
     A.HERE = place;
+    if (document.querySelector('.app')?.dataset.view === 'now') A.view('now');
     OPEN = null;
     A.live.point = undefined;
     document.dispatchEvent(new CustomEvent('argus:place', { detail: { ...place, scenario: A.S.id } }));
@@ -258,7 +260,7 @@ window.A = window.A || {};
   q.addEventListener('blur', () => setTimeout(() => sug.hidden = true, 100));
   q.addEventListener('keydown', e => { if (sug.hidden) return; if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); SI = (SI + (e.key === 'ArrowDown' ? 1 : -1) + SL.length) % SL.length; SL.forEach((_, i) => $('#s' + i).setAttribute('aria-selected', i === SI)); } else if (e.key === 'Enter' && SI >= 0) { e.preventDefault(); pick(SL[SI]); } else if (e.key === 'Escape') sug.hidden = true; });
   $('#f').addEventListener('submit', async e => {
-    e.preventDefault(); sug.hidden = true; const v = q.value.trim(); if (!v) return;
+    e.preventDefault(); sug.hidden = true; const v = q.value.trim(); if (!v) { q.focus(); return; }
     const m = v.match(/^\s*(-?\d+(\.\d+)?)\s*,\s*(-?\d+(\.\d+)?)\s*$/);
     if (m) { const la = +m[1], lo = +m[3]; return A.inUS(la, lo) ? A.setPlace(la, lo, 'Coordinates') : A.toast('Those coordinates are outside the US.'); }
     const g = await A.geocode(v);
@@ -279,14 +281,16 @@ window.A = window.A || {};
   let livePlace;
   function setScenario(id) {
     if (A.S.id === 'week') livePlace = A.HERE;
+    if (document.querySelector('.app')?.dataset.view !== 'map') A.view('now');
     A.S = A.SC.find(s => s.id === id); renderSeg();
     $('#banner').hidden = !A.S.banner; $('#banner').innerHTML = A.S.banner ? `<span>${esc(A.S.banner)}</span> <button type="button" class="back">Back to today</button>` : '';
     if (A.S.banner) $('#banner .back').onclick = () => setScenario('week');
     A.T = 0; A.drawScenario(); A.drawLive(); A.drawTLDays();
     const replay = A.S.kind === 'replay';
     const c = replay || !livePlace ? findCity(A.S.start) : livePlace;
-    q.value = c.label || A.S.start;
-    A.setPlace(c.la, c.lo, q.value, replay ? A.S.zoom * 4 : 32, c.example);
+    const label = c.label || A.S.start;
+    q.value = c.example ? '' : label;
+    A.setPlace(c.la, c.lo, label, replay ? A.S.zoom * 4 : 32, c.example);
     if (replay && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       A.playing = true;
       A.drawTL();
@@ -296,7 +300,10 @@ window.A = window.A || {};
   function chip() {
     const c = $('#chip');
     if (A.S.kind === 'replay') c.textContent = 'Replay · ' + dayDate(Math.floor(A.T)).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
-    else if (A.S.id === 'week') c.textContent = A.live.point === undefined ? 'Checking alerts…' : A.live.point === null ? 'NWS alerts unavailable' : 'Alerts checked ' + A.live.checked.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    else if (A.S.id === 'week') {
+      const status = A.live.point === undefined ? 'Checking alerts…' : A.live.point === null ? 'NWS alerts unavailable' : 'Alerts checked ' + A.live.checked.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+      c.textContent = (A.HERE?.example ? 'Example location · ' : '') + status;
+    }
   }
   const play = $('#play');
   A.drawTLDays = () => {
@@ -358,7 +365,6 @@ window.A = window.A || {};
     A.mapInit(geo);
     if (!A.HERE) {
       const c = findCity(A.S.start);
-      q.value = A.S.start;
       A.setPlace(c.la, c.lo, A.S.start, 'stay', true);
     }
     A.fly(A.HERE.la, A.HERE.lo, 32, true);
