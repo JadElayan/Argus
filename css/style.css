@@ -1,15 +1,15 @@
 /* Argus styles. Owner: Frontend track. One dark, scientific palette in both themes. */
-:root{color-scheme:dark;--bg:#070e17;--ink:#e9f0fa;--mut:#9aa9bc;--line:#ffffff17;--line2:#ffffff26;
---surf:#0c1621;--surf2:#111d2a;--glass:var(--surf);--glass2:var(--surf);--blue:#6f97f2;
---stay:#17a06a;--prep:#e5900b;--evac:#e5352b;
---r-lg:14px;--r-md:10px;--r-sm:7px;--shadow:0 6px 24px -8px #000c,0 2px 6px -2px #0008;
---ease:cubic-bezier(.16,1,.3,1);--fast:.18s}
+:root{color-scheme:dark;--bg:#000;--ink:#ededed;--mut:#a1a1a1;--line:#ffffff1a;--line2:#ffffff29;
+--surf:#0a0a0a;--surf2:#111;--glass:var(--surf);--glass2:var(--surf);--blue:#3b82f6;
+--stay:#22c55e;--prep:#f5a524;--evac:#ef4444;
+--r-lg:10px;--r-md:8px;--r-sm:6px;--shadow:0 0 0 1px #ffffff14,0 8px 24px -12px #000;
+--ease:cubic-bezier(.16,1,.3,1);--fast:.15s;--mono:"Geist Mono",ui-monospace,SFMono-Regular,monospace}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow:hidden;caret-color:var(--blue);-webkit-font-smoothing:antialiased;font-feature-settings:"tnum" 0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "Geist",system-ui,sans-serif;overflow:hidden;caret-color:var(--blue);-webkit-font-smoothing:antialiased;font-feature-settings:"tnum" 0}
 ::selection{background:#6f97f255;color:#fff}
 *{scrollbar-width:thin;scrollbar-color:#ffffff2a transparent}
-h1,h2,h3,h4{font-family:"IBM Plex Sans",sans-serif;font-weight:600;margin:0;line-height:1.15;letter-spacing:-.01em;text-wrap:balance}
+h1,h2,h3,h4{font-family:"Geist",sans-serif;font-weight:600;margin:0;line-height:1.15;letter-spacing:-.01em;text-wrap:balance}
 .hp,.days,.rc .v,.sos b,#tld,.when,.loc span,.chip{font-variant-numeric:tabular-nums}
 button,input{font:inherit;color:inherit}
 a{color:#9db8f5;text-underline-offset:.2em;text-decoration-thickness:1px}
@@ -20,18 +20,18 @@ a:hover{color:#c4d5fb}
 #map svg{width:100%;height:100%;display:block;cursor:crosshair}
 .grat{fill:none;stroke:#ffffff0d;stroke-width:.6;vector-effect:non-scaling-stroke}
 .shelf{fill:none;stroke:#3f8fd6;stroke-linejoin:round}
-.olab{fill:#5c7a99;font:italic 500 13px "IBM Plex Sans",sans-serif;letter-spacing:.06em;pointer-events:none}
+.olab{fill:#5c7a99;font:italic 500 13px "Geist",sans-serif;letter-spacing:.06em;pointer-events:none}
 .nb{fill:url(#hatch);stroke:#2a3a4c;stroke-width:.7;vector-effect:non-scaling-stroke;cursor:not-allowed}
-.nbl{fill:#4f6378;font:600 11px "IBM Plex Sans",sans-serif;letter-spacing:.08em;pointer-events:none}
+.nbl{fill:#4f6378;font:600 11px "Geist",sans-serif;letter-spacing:.08em;pointer-events:none}
 .st{fill:#16222f;stroke:#33485e;stroke-width:.7;vector-effect:non-scaling-stroke;transition:fill .15s}
 .st:hover{fill:#1d2d3e}
 .inset{fill:#070e17;fill-opacity:.88;stroke:#ffffff22;stroke-dasharray:3 4;vector-effect:non-scaling-stroke}
-.abbr{fill:#3e556d;font:600 11px "IBM Plex Sans",sans-serif;pointer-events:none;transition:opacity .2s}
+.abbr{fill:#3e556d;font:600 11px "Geist",sans-serif;pointer-events:none;transition:opacity .2s}
 .al{fill-opacity:.16;stroke-opacity:.55;stroke-width:.8;vector-effect:non-scaling-stroke}
 .cone{opacity:.08}
 .trk{fill:none;stroke-width:2;stroke-dasharray:5 5;vector-effect:non-scaling-stroke;opacity:.85}
-.ml{font:600 13px "IBM Plex Sans",sans-serif;paint-order:stroke;stroke:#070e17;stroke-width:4px;stroke-linejoin:round}
-.dl{font:600 11.5px "IBM Plex Sans",sans-serif;paint-order:stroke;stroke:#070e17;stroke-width:3.5px;stroke-linejoin:round}
+.ml{font:600 13px "Geist",sans-serif;paint-order:stroke;stroke:#070e17;stroke-width:4px;stroke-linejoin:round}
+.dl{font:600 11.5px "Geist",sans-serif;paint-order:stroke;stroke:#070e17;stroke-width:3.5px;stroke-linejoin:round}
 .emb{flex:none;display:block}
 /* animations: transform/opacity only, nothing filtered */
 .spin{animation:spin 3.2s linear infinite;transform-box:fill-box;transform-origin:center}
@@ -86,7 +86,7 @@ form{display:flex;gap:8px;padding:10px 16px 4px;position:relative}
 .hz>button:hover{background:#ffffff08}
 .hn{font-weight:600;font-size:14.5px;line-height:1.25}
 .hn small{display:block;font-weight:400;font-size:12.5px;color:var(--mut)}
-.hp{font:600 20px "IBM Plex Sans",sans-serif;letter-spacing:-.02em}
+.hp{font:600 20px "Geist",sans-serif;letter-spacing:-.02em}
 .hb{grid-column:1/-1;height:4px;background:#ffffff12;border-radius:2px;overflow:hidden;position:relative}
 .hb i{display:block;height:100%;border-radius:2px}
 .hb s{position:absolute;top:0;bottom:0;width:1px;background:#ffffff40}
@@ -100,7 +100,7 @@ form{display:flex;gap:8px;padding:10px 16px 4px;position:relative}
 .days b{font-size:12px;font-weight:600}
 .trend{font-size:14px;margin:6px 0}
 .why{font-size:14px;margin:2px 0;color:#c9d5e5}
-.tag{display:inline-block;font:600 11.5px "IBM Plex Sans",sans-serif;padding:1px 7px;border-radius:99px;background:#ffffff14;color:var(--mut);vertical-align:1px}
+.tag{display:inline-block;font:600 11.5px "Geist",sans-serif;padding:1px 7px;border-radius:99px;background:#ffffff14;color:var(--mut);vertical-align:1px}
 .tag.live{background:#b8261f;color:#fff}
 .rc{list-style:none;margin:4px 0 0;padding:0}
 .rc li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:9px 0;border-top:1px solid var(--line);font-size:13.5px}
@@ -109,21 +109,21 @@ form{display:flex;gap:8px;padding:10px 16px 4px;position:relative}
 .wt{display:inline-block;height:4px;border-radius:2px;opacity:.8}
 .rd{margin:2px 0;padding-left:18px;font-size:13.5px}
 .rd li{margin:3px 0}
-.when{font:600 12px "IBM Plex Sans",sans-serif;color:#ffd38a}
+.when{font:600 12px "Geist",sans-serif;color:#ffd38a}
 .fi{padding:12px 2px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px}
 .fi>*{grid-column:1}
 .fi>.emb{grid-column:2;grid-row:1/3}
-.fi h3{font:600 14.5px "IBM Plex Sans",sans-serif}
+.fi h3{font:600 14.5px "Geist",sans-serif}
 .fi p{margin:0;font-size:13.5px;color:var(--mut)}
 .src{font-size:12.5px;font-weight:600;color:#9db8f5}
 .lk{font-size:12.5px}
 .sos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 4px}
 .sos div{background:var(--surf2);border:1px solid var(--line);border-radius:var(--r-md);padding:8px 10px;font-size:12.5px;color:var(--mut)}
-.sos b{display:block;font:600 22px "IBM Plex Sans",sans-serif;letter-spacing:-.02em;color:#ff7d74}
+.sos b{display:block;font:600 22px "Geist",sans-serif;letter-spacing:-.02em;color:#ff7d74}
 .tb h4{font-size:15px;margin:20px 0 6px}
 ul.act{margin:4px 0;padding-left:18px;font-size:14px}
 .hl{padding:9px 2px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center;justify-content:space-between}
-.hl h3{font:600 14px "IBM Plex Sans",sans-serif}
+.hl h3{font:600 14px "Geist",sans-serif}
 .hl p{margin:0;font-size:12.5px;color:var(--mut)}
 .hl a{font-size:13.5px;font-weight:600;flex:none}
 .how p{font-size:14px;margin:4px 0}
@@ -179,3 +179,77 @@ ul.act{margin:4px 0;padding-left:18px;font-size:14px}
   #tl{top:calc(52vh - 92px);bottom:auto}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ===== Technical theme: Vercel-style, accuracy first. Flat black map, hairlines, mono data, no glows ===== */
+body{font-size:14px;letter-spacing:-.003em}
+::selection{background:#3b82f640}
+#ocean stop{stop-color:#000}
+#hatch rect{fill:#050505}#hatch line{stroke:#0e0e0e}
+.l-shelf{display:none}
+.grat{stroke:#ffffff08}
+.olab{fill:#4d4d4d;font:400 12px var(--mono);font-style:normal;letter-spacing:0}
+.nb{stroke:#1a1a1a}
+.nbl{fill:#3d3d3d;font:500 10.5px var(--mono);letter-spacing:.02em}
+.st{fill:#141414;stroke:#2e2e2e}
+.st:hover{fill:#1c1c1c}
+.inset{fill:#000;stroke:#ffffff1f}
+.abbr{fill:#4d4d4d;font:500 10.5px var(--mono)}
+radialGradient[id^=z-] stop:nth-child(1),radialGradient[id^=z-] stop:nth-child(2){stop-opacity:.13}
+radialGradient[id^=z-] stop:nth-child(3){stop-opacity:.08}
+.ml{font:500 12px var(--mono);stroke:#000;stroke-width:3px}
+.dl{font:500 11px var(--mono);stroke:#000;stroke-width:3px}
+.trk{stroke-width:1.5;stroke-dasharray:3 4;opacity:.8}
+.cone{opacity:.05}
+circle[r="14.5"]{fill:#000}
+circle[stroke-dasharray="1 2.2"]{display:none}
+/* motion: only the location pin pulses; hazards hold still so values read as data */
+.spin,.flk,.bob,.drift,.wob{animation:none}
+.l-mk .rip,.l-q .rip,.emb .rip{display:none}
+/* panel */
+.panel{border-radius:var(--r-lg)}
+.hd{padding:14px 16px 6px;gap:10px}
+.hd #mas svg{width:28px;height:28px}
+.hd h1{font-size:18px;font-weight:600;letter-spacing:-.02em}
+.hd p{font-size:13px;margin-top:1px}
+#q{height:40px;font-size:14px;background:#000;border-radius:var(--r-md)}
+.btn{height:40px;padding:0 14px;font-size:14px;font-weight:500;border-radius:var(--r-md);background:#ededed;color:#000}
+.loc{font-family:var(--mono);font-size:11.5px}
+.loc b{font-family:"Geist",sans-serif;font-size:14px}
+.banner{background:#f5a52410;border-color:#f5a52433;color:#f5c26b;font-size:12.5px}
+.rec,.rec.stay,.rec.prep,.rec.evac{background:var(--surf2);color:var(--ink);border:1px solid var(--line);padding:12px 14px;gap:12px;align-items:flex-start}
+.rec>svg{width:32px;height:32px;margin-top:2px}
+.rec h2{font-size:16px;font-weight:600;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.rec h2::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+.rec.stay h2{color:var(--stay)}.rec.prep h2{color:var(--prep)}.rec.evac h2{color:var(--evac)}
+.rec.evac{border-color:#ef444455}.rec.prep{border-color:#f5a52455}.rec.stay{border-color:#22c55e40}
+.rec p{color:var(--mut);font-size:13px}
+.rec p b{color:var(--ink);font-weight:500}
+.tabs{padding:8px 10px 0}
+.tabs button{font-size:13.5px;min-height:40px}
+.sm{font-size:12.5px}
+.hn{font-size:14px;font-weight:500}
+.hp{font:500 16px var(--mono);letter-spacing:-.02em}
+.hb{height:3px}
+.days{height:80px}
+.days b,.days span,.rc .v,.sos b,#tld button,.when,.tag{font-family:var(--mono)}
+.days b{font-size:11px;font-weight:500}
+.days span{font-size:10.5px}
+.days i{border-radius:1px 1px 0 0}
+.rc .v{font-size:12.5px;font-weight:500}
+.tag{font-size:10.5px;font-weight:500;border-radius:var(--r-sm);padding:1px 6px;background:#ffffff0f;box-shadow:inset 0 0 0 1px var(--line)}
+.tag.live{background:#ef444420;color:#f87171;box-shadow:inset 0 0 0 1px #ef444455}
+.sos b{font-size:18px;font-weight:500;color:var(--ink)}
+.thr div{color:#000}
+.foot{font-size:11.5px}
+/* map chrome */
+.seg,.chip,.zoomb,.tl{box-shadow:var(--shadow)}
+.seg button{height:30px;font-size:13px;padding:0 10px}
+.seg button[aria-pressed=true]{background:#ededed;color:#000;font-weight:500}
+.chip{font-family:var(--mono);font-size:11.5px;border-radius:var(--r-md)}
+.dot{width:6px;height:6px}
+#play{width:34px;height:34px;border-radius:var(--r-sm);background:#ededed}
+#zus{font-family:var(--mono)}
+.tlb i{background:#ededed}
+#tld button{font-size:11.5px}
+#tld button.on{background:#ffffff14;color:#fff}
+.toast{font-size:13px;border-radius:var(--r-md)}
