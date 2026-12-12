@@ -145,7 +145,8 @@ window.A = window.A || {};
     return `<div class="backed"><span>Backed by</span>${[...seen].slice(0, 5).map(([h, s]) => `<a class="cite" href="${esc(s[1])}" target="_blank" rel="noopener" title="${esc(s[0])}"><img src="https://www.google.com/s2/favicons?domain=${esc(h)}&sz=32" alt="" width="14" height="14" loading="lazy">${esc(h)}</a>`).join('')}</div>`;
   }
   function riskTab() {
-    const list = A.HZ.map(h => ({ h, r: M[h.k] })).sort((a, b) => Number(!!b.r.live) - Number(!!a.r.live) || Number(!!b.r.fc) - Number(!!a.r.fc) || b.r.pk - a.r.pk);
+    const rank = r => r.live ? 2 : r.fc ? 1 : 0;
+    const list = A.HZ.map(h => ({ h, r: M[h.k] })).sort((a, b) => rank(b.r) - rank(a.r) || b.r.pk - a.r.pk);
     const row = ({ h, r }) => {
       const source = r.fc ? (h.k === 'power' && r.fc.extra?.gust ? 'Wind forecasts' : r.fc.model) : A.S.kind === 'replay' ? 'Replay estimate' : 'Demo estimate';
       const o = OPEN === h.k;
@@ -208,7 +209,7 @@ window.A = window.A || {};
     const L = renderRec();
     if (!OPEN) OPEN = L.h || null;
     A.drawPins();
-    $('#loc').textContent = A.S.id === 'week' ? 'Hazards near ' + A.HERE.label : A.HERE.label;
+    $('#loc').textContent = A.S.id === 'week' ? 'Hazards near ' + A.HERE.label.replace(/^Near /, '') : A.HERE.label;
     $('#week-h').textContent = A.S.kind === 'replay' ? '7-day replay' : 'The next 7 days';
     chip();
     renderSections();
@@ -302,7 +303,7 @@ window.A = window.A || {};
     if (A.S.kind === 'replay') c.textContent = 'Replay · ' + dayDate(Math.floor(A.T)).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
     else if (A.S.id === 'week') {
       const status = A.live.point === undefined ? 'Checking alerts…' : A.live.point === null ? 'NWS alerts unavailable' : 'Alerts checked ' + A.live.checked.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-      c.textContent = (A.HERE?.example ? 'Example location · ' : '') + status;
+      c.textContent = (A.HERE?.example ? 'Example city · ' : '') + status;
     }
   }
   const play = $('#play');
