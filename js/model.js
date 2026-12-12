@@ -81,8 +81,8 @@ window.A = window.A || {};
       const b = base(h.k, la, lo, S.m), live = alerts[h.k] || null;
       const fc = A.fcFor ? A.fcFor(la, lo, h.k) : null;
       if (fc) {
-        const days = fc.p, pk = days[fc.pd];
-        out[h.k] = { days, pk, pd: fc.pd, b, ev: null, i: pk, live, fc };
+        const days = fc.p.slice(0, 7), pk = Math.max(...days), pd = days.indexOf(pk); /* the 10-day view is in js/coming.js */
+        out[h.k] = { days, pk, pd, b, ev: null, i: pk, live, fc };
         continue;
       }
       const days = []; let top = null, topc = 0;
@@ -91,6 +91,13 @@ window.A = window.A || {};
         for (const e of S.ev) { const w = e.hz[h.k]; if (!w) continue; const c = w * e.p[t] * gain(e, la, lo, t); q *= 1 - c; if (c > topc) { topc = c; top = e; } }
         const j = (hash(la + t, lo + h.k.length) - .5) * .02;
         days.push(Math.max(.005, Math.min(.97, 1 - (1 - b) * q + j)));
+      }
+      /* Prediction demo: odds come only from what the forecast runs showed on that day (no hindsight). */
+      const ens = S.asOf && A.storm ? S.ev.find(x => x.ens) : null;
+      if (ens && ['storm', 'power', 'flood', 'severe'].includes(h.k)) {
+        const now = Math.floor(A.T || 0), R = A.storm.asOf(ens, now, la, lo);
+        for (let t = 0; t < 7; t++) days[t] = (t < now ? A.storm.asOf(ens, t, la, lo) : R)[h.k][t];
+        topc = Math.max(...days); top = ens;
       }
       if (h.k === 'quake' && S.id === 'week' && A.live && A.live.quakes) {
         const near = A.live.quakes.filter(q => dist(la, lo, q.la, q.lo) < 100);
@@ -139,7 +146,7 @@ window.A = window.A || {};
     for (const { k } of A.HZ) {
       const r = M[k];
       if (A.S.id === 'week' && !r.fc) continue;
-      const score = A.S.kind === 'replay' ? r.days[day] : r.pk;
+      const score = A.S.asOf ? Math.max(...r.days.slice(day)) : A.S.kind === 'replay' ? r.days[day] : r.pk; /* prediction demo: what's ahead from today */
       if (score >= .3 && score > highest) { peak = k; highest = score; }
     }
     return { lv: peak ? 'prep' : 'stay', h: peak, order: null, alert: null };

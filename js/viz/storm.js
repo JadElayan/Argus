@@ -70,6 +70,52 @@ window.A = window.A || {};
     return { deg: A.geo.bear(a[0], a[1], b[0], b[1]), mph: km / ((t1 - t0) * 24) / 1.609 };
   }
 
+  /* ---------- simulated forecast runs (ensemble) ----------
+     Each run follows the storm's path with a cross-track error that grows with lead time (sized like the cone) and a
+     timing error. Runs start from where the storm is at time T0, so they narrow as the storm gets closer. */
+  const hash = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+  const gauss = n => { const u = Math.max(1e-6, hash(n)), v = hash(n + 17.3); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  function runAt(e, m, T0, t) {
+    if (t <= T0) return A.evAt(e, t);
+    const lead = (t - T0) * 24, n = e.tr.length - 1;
+    const tt = Math.max(0, Math.min(n, t + gauss(m * 7 + 3) * .07 * (t - T0)));
+    const c = A.evAt(e, tt), a = A.evAt(e, Math.max(0, tt - .1)), b = A.evAt(e, Math.min(n, tt + .1));
+    const br = A.geo.bear(a[0], a[1], b[0], b[1]), off = (gauss(m * 13 + 1) * .75 + .2) * coneNm(lead) * NM;
+    return A.geo.dest(c[0], c[1], Math.abs(off), br + (off >= 0 ? 90 : -90));
+  }
+  /* Share of runs (as known at T0) that bring storm winds (34 kt) / hurricane winds (64 kt) to la, lo on each day. */
+  function runs(e, T0, la, lo) {
+    const N = e.ens || 50, days = e.tr.length, h34 = Array(days).fill(0), h64 = Array(days).fill(0);
+    for (let m = 0; m < N; m++) for (let d = 0; d < days; d++) {
+      let a = false, b = false;
+      for (let t = Math.max(d, T0); t < d + 1 && t <= days - 1; t += .25) {
+        const p = runAt(e, m, T0, t), km = A.geo.dist(la, lo, p[0], p[1]);
+        const r34 = radiiAt(e, t, 0), r64 = radiiAt(e, t, 2);
+        if (r34 && km <= (r34[0] + r34[1] + r34[2] + r34[3]) / 4 * NM) a = true;
+        if (r64 && km <= (r64[0] + r64[1] + r64[2] + r64[3]) / 4 * NM) b = true;
+      }
+      if (a) h34[d]++; if (b) h64[d]++;
+    }
+    return { h34: h34.map(x => x / N), h64: h64.map(x => x / N), n: N };
+  }
+  /* Hazard odds per day at la, lo as known at T0, from the runs: hurricane winds, outages, flooding, severe storms. */
+  const SH = { storm: ['h64', 1], power: ['h64', .95], flood: ['h64', .9], severe: ['h34', .2] };
+  function asOf(e, T0, la, lo) {
+    const R = runs(e, T0, la, lo), o = {};
+    for (const k in SH) o[k] = R[SH[k][0]].map(x => Math.max(.005, Math.min(.97, x * SH[k][1])));
+    return o;
+  }
+  /* Wind (mph) and rain (in) at a spot along the storm's path for one day: simple modeled profile for the demo. */
+  function local(e, d, la, lo) {
+    let w = 0, rain = 0;
+    for (let t = d; t < d + 1 && t <= e.tr.length - 1; t += .25) {
+      const c = A.evAt(e, t), km = A.geo.dist(la, lo, c[0], c[1]), v = windAt(e, t) * MPH, rm = 30;
+      w = Math.max(w, km <= rm ? v : v * Math.pow(rm / km, .65));
+      rain += 3.2 * Math.exp(-((km / 160) ** 2)) * (v / 100);
+    }
+    return { wind: Math.round(w), rain: Math.round(rain * 10) / 10 };
+  }
+
   const ic = html => L.divIcon({ className: 'mk sv', html, iconSize: [0, 0] });
   A.storm = {
     /* Create layers for one storm event into a Leaflet layer group. */
@@ -83,6 +129,7 @@ window.A = window.A || {};
       s.arrow = L.polyline([], { color: '#0f172a', weight: 3, interactive: false }).addTo(s.g);
       s.head = L.polyline([], { color: '#0f172a', weight: 3, interactive: false }).addTo(s.g);
       s.day = e.tr.map((p, t) => L.marker(p, { icon: ic(`<i class="tdot"></i><span class="dl">${A.esc(A.dayShort(t))}</span>`), interactive: false }).addTo(s.g));
+      if (e.ens) s.ens = [...Array(e.ens)].map(() => L.polyline([], { color: '#475569', weight: 1, opacity: .35, interactive: false }).addTo(s.g));
       s.lab = L.marker(e.tr[0], { icon: ic(''), interactive: false, zIndexOffset: 500 }).addTo(s.g);
       s.mv = L.marker(e.tr[0], { icon: ic(''), interactive: false, zIndexOffset: 400 }).addTo(s.g);
     },
@@ -94,7 +141,8 @@ window.A = window.A || {};
       for (let i = 0; i <= n; i++) (i <= T ? past : ahead).push(e.tr[i]);
       past.push(c);
       s.past.setLatLngs(past); s.ahead.setLatLngs(ahead);
-      const cn = cone(e, Tc); s.cone.setLatLngs(cn || []);
+      const cn = e.ens ? null : cone(e, Tc); s.cone.setLatLngs(cn || []);
+      if (s.ens) s.ens.forEach((pl, m) => { const pts = []; for (let t = Tc; t <= n + .001; t += .25) pts.push(runAt(e, m, Tc, t)); pl.setLatLngs(pts); });
       BANDS.forEach((b, i) => { const r = radiiAt(e, Tc, i); s.bands[i].setLatLngs(r ? field(c, r) : []); });
       const m = motion(e, Tc);
       if (m && m.mph > 1) {
@@ -119,6 +167,7 @@ window.A = window.A || {};
       }
       return `<b>${A.esc(e.n)}</b>: ${A.esc(k.n)}, ${mph} mph winds${mv ? ', moving ' + mv : ''}.${near}`;
     },
-    legend: () => BANDS.map(([, col, txt]) => `<span><i style="background:${col}"></i>${txt}</span>`).join('') + '<span><i class="cn"></i>Cone: where the centre could go</span>'
+    runs, asOf, local, windAt, cat,
+    legend: () => BANDS.map(([, col, txt]) => `<span><i style="background:${col}"></i>${txt}</span>`).join('') + (A.S && A.S.ev.some(e => e.ens) ? '<span><i class="er"></i>Forecast runs</span>' : '<span><i class="cn"></i>Cone: where the centre could go</span>')
   };
 })();

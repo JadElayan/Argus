@@ -68,12 +68,12 @@ window.A = window.A || {};
       url: alert.url, action: h ? ACT[h][0] : 'Read the official alert for local instructions'
     };
     if (A.S.id !== 'week') {
-      const showPeak = A.S.kind === 'sim' && h;
-      const day = showPeak ? M[h].pd : Math.floor(A.T);
-      const top = h || A.HZ.reduce((a, b) => M[a.k].days[day] >= M[b.k].days[day] ? a : b).k;
+      const showPeak = A.S.asOf || (A.S.kind === 'sim' && h), hk = h || (A.S.asOf ? 'storm' : null);
+      const day = showPeak ? M[hk].pd : Math.floor(A.T);
+      const top = hk || A.HZ.reduce((a, b) => M[a.k].days[day] >= M[b.k].days[day] ? a : b).k;
       return {
         label: h ? 'Prepare' : 'Stay', title: hazardName(top),
-        source: `${pct(M[top].days[day])}% · ${showPeak ? 'Simulated peak' : 'Modeled estimate for'} ${dayLong(day)}`,
+        source: `${pct(M[top].days[day])}% · ${showPeak ? (A.S.asOf ? 'Forecast peak, ' + Math.round(M[top].days[day] * 50) + ' of 50 runs,' : 'Simulated peak') : 'Modeled estimate for'} ${dayLong(day)}`,
         action: h ? ACT[h][0] : 'No modeled risk reaches 30% on this day'
       };
     }
@@ -282,11 +282,12 @@ window.A = window.A || {};
 
   /* ---------- scenarios, chip, timeline ---------- */
   function renderSeg() {
-    const what = { week: 'Live alerts for today', airport: 'Wildfire, Orange County, Sept 2024', milton: 'Hurricane, Florida, Oct 2024', ridge: 'Earthquakes, Kern County, July 2019' };
+    const what = { predict: 'Simulated hurricane: watch Argus forecast it', week: 'Live alerts for today', airport: 'Wildfire, Orange County, Sept 2024', milton: 'Hurricane, Florida, Oct 2024', ridge: 'Earthquakes, Kern County, July 2019' };
     $('#seg').innerHTML = A.SC.map(s => `<button aria-pressed="${s === A.S}" data-s="${s.id}"><b>${s.kind === 'replay' ? esc(s.n) : 'Today'}</b><span>${esc(what[s.id] || '')}</span></button>`).join('');
     const pm = $('#pastm'), ps = $('#pasts');
     $('#seg').querySelectorAll('button').forEach(b => b.onclick = () => { if (pm) pm.open = false; setScenario(b.dataset.s); });
-    if (ps) ps.textContent = A.S.kind === 'replay' ? 'Replay: ' + A.S.n : 'Past disasters';
+    if (ps) ps.textContent = A.S.sim ? 'Demo: ' + A.S.n : A.S.kind === 'replay' ? 'Replay: ' + A.S.n : 'Past disasters';
+    const pe = $('#people'); if (pe) pe.hidden = !!A.S.sim;
     if (pm) pm.classList.toggle('on', A.S.kind === 'replay');
   }
   let livePlace;
@@ -307,10 +308,11 @@ window.A = window.A || {};
       A.drawTL();
     }
     if (A.S.id === 'milton') A.fly(26.5, -86, innerWidth > 760 ? 2.6 : 2);
+    if (A.S.id === 'predict') A.fly(26, -91, innerWidth > 760 ? 2.4 : 1.8);
   }
   function chip() {
     const c = $('#chip');
-    if (A.S.kind === 'replay') c.textContent = 'Replay · ' + dayDate(Math.floor(A.T)).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+    if (A.S.kind === 'replay') c.textContent = (A.S.sim ? 'Simulated storm, not real · ' : 'Replay · ') + dayDate(Math.floor(A.T)).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
     else if (A.S.id === 'week') {
       const status = A.live.point === undefined ? 'Checking alerts…' : A.live.point === null ? 'NWS alerts unavailable' : 'Alerts checked ' + A.live.checked.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
       c.textContent = (A.HERE?.example ? 'Example city · ' : '') + status;

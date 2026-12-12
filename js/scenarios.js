@@ -57,6 +57,32 @@ window.A = window.A || {};
       ]
     },
     {
+      /* Prediction demo: a SIMULATED hurricane (not a real storm). Shows how Argus would forecast it day by day:
+         50 simulated forecast runs fan out from the storm and narrow as it gets closer (asOf: odds use only what was known that day). */
+      id: 'predict', n: 'Hurricane prediction demo', kind: 'replay', sim: true, asOf: true, d0: new Date(2027, 7, 23, 12), m: 7, start: 'Galveston, TX', zoom: 2.4,
+      banner: 'Simulated hurricane, not a real storm. Watch how Argus forecasts it day by day from 50 forecast runs, and how the advice changes.',
+      ev: [
+        { n: 'Hurricane Nova (simulated)', t: 'Nova', k: 'storm', ens: 50,
+          tr: [[20.5, -85.8], [22.4, -88.0], [24.3, -90.4], [26.2, -92.5], [28.3, -94.1], [30.6, -95.4], [33.0, -95.8]],
+          r: [110, 140, 175, 210, 235, 190, 110], w: [35, 50, 80, 110, 125, 70, 30],
+          rad: [[[60, 50, 30, 40], null, null], [[90, 70, 50, 70], [30, 25, 15, 20], null], [[120, 100, 70, 100], [50, 40, 30, 40], [30, 25, 15, 20]],
+            [[150, 130, 90, 130], [70, 60, 40, 60], [45, 40, 25, 35]], [[170, 150, 100, 150], [80, 70, 50, 70], [55, 50, 30, 45]], [[140, 120, 80, 110], [60, 50, 30, 40], [30, 25, 0, 15]], [[80, 70, 40, 60], null, null]],
+          p: [.3, .5, .7, .9, 1, .6, .2], hz: { storm: 1, flood: .85, power: .9, severe: .5 },
+          roads: ['I-45 northbound contraflow out of Galveston (simulated)', 'Bolivar ferry suspended (simulated)'],
+          dest: 'inland and north, toward Huntsville or Austin, away from the coast and the storm’s right side' }
+      ],
+      orders: [
+        { s: 'Galveston County (simulated)', area: 'Galveston Island and Bolivar Peninsula', t: new Date(2027, 7, 26, 14, 0), c: [29.3, -94.8], r: 35, l: W('https://www.nhc.noaa.gov/aboutcone.shtml', 'How hurricane forecasts work (NHC)'), hz: 'storm' }
+      ],
+      facts: [
+        { d: 'Aug 23', s: 'Simulated', t: 'A disturbance forms in the western Caribbean', b: 'Forecast runs spread widely: some go to Mexico, some to Louisiana. Most say Stay for Galveston.', l: W('https://www.nhc.noaa.gov/aboutcone.shtml', 'About the forecast cone (NHC)'), k: 'storm' },
+        { d: 'Aug 24', s: 'Simulated', t: 'Tropical Storm Nova: more runs point at the upper Texas coast', b: 'The chance of hurricane winds at Galveston passes 30%. Argus switches to Prepare, more than three days before landfall.', l: W('https://www.nhc.noaa.gov/aboutcone.shtml', 'About the forecast cone (NHC)'), k: 'storm' },
+        { d: 'Aug 25', s: 'Simulated', t: 'Nova becomes a hurricane over the warm Gulf', b: 'The runs narrow toward Galveston and Houston. Time to get supplies and plan where to go.', l: W('https://www.nhc.noaa.gov/aboutcone.shtml', 'About the forecast cone (NHC)'), k: 'storm' },
+        { d: 'Aug 26, 2 PM', s: 'Galveston County (simulated)', t: 'Mandatory evacuation for Galveston Island', b: 'Argus switches to Evacuate only because an official order now covers the address.', l: W('https://www.ready.gov/hurricanes', 'Ready.gov: hurricanes'), k: 'storm' },
+        { d: 'Aug 27, night', s: 'Simulated', t: 'Landfall near Galveston as a Category 3', b: 'Hurricane winds, storm surge and heavy rain along the coast and inland to Houston.', l: W('https://www.ready.gov/hurricanes', 'Ready.gov: hurricanes'), k: 'storm' }
+      ]
+    },
+    {
       id: 'milton', n: 'Milton 2024', kind: 'replay', d0: new Date(2024, 9, 6, 12), m: 9, start: 'Tampa, FL', zoom: 2.6,
       banner: 'Replay of real events, Oct 6 to 12, 2024. Track from the NHC best track; risk scores are modeled.',
       ev: [
