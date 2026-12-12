@@ -126,7 +126,7 @@ window.A = window.A || {};
         <p class="trend">${esc(trend(r))}</p>
         ${backed(rcpt.map(x => A.SRC[x.src]).concat(w.links))}
         <details class="more"><summary>Read more: why, and where this comes from</summary><div class="in">
-        <p class="sm"><b class="ink">${a.n} of 5 forecast models agree.</b> Range ${a.lo}–${a.hi}%.</p>
+        <p class="sm"><b class="ink">${a.fc ? `${a.n} of ${a.of} ${esc(a.model)} runs show it on ${esc(A.dayShort(r.fc.pd))}.` : `${a.n} of 5 forecast models agree.`}</b> Range ${a.lo}–${a.hi}%.</p>
         <h4>Why ${r.pk < .15 ? 'so low' : 'this score'}</h4><p class="why">${esc(w.t)}</p>
         <h4>The evidence <span class="tag">${asOf()} · ${A.S.kind === 'replay' ? 'modeled values' : 'estimated values'}</span></h4>
         <ul class="rc">${rcpt.map(x => { const s = A.SRC[x.src]; return `<li><span>${esc(x.lab)}${x.live ? ' <span class="tag live">live</span>' : ''}</span><span class="v">${esc(x.val)}</span><span class="s">${link(s[1], s[0])}<i class="wt" style="width:${Math.round(x.w * 44)}px;background:${A.COL[h.k]}"></i></span></li>`; }).join('')}</ul>
@@ -186,7 +186,7 @@ window.A = window.A || {};
     <h4>Why not Apple or Google Maps?</h4>
     <table class="cmp"><tr><th></th><th>Maps app</th><th>Argus</th></tr><tr><td>Shows</td><td>A warning banner</td><td>% chance per hazard, per day</td></tr><tr><td>Why</td><td>Not shown</td><td>Every input, source and time</td></tr><tr><td>Confidence</td><td>Not shown</td><td>Model agreement and range</td></tr><tr><td>Duration</td><td>Watch or warning</td><td>When it peaks and ends</td></tr><tr><td>Next step</td><td>Link out</td><td>Stay, Prepare or Evacuate, plus help</td></tr></table>
     <h4>What’s real here</h4>
-    <p>Right now uses only real NWS alerts and USGS earthquakes${A.live.ok ? ' (connected)' : ' (not reachable at the moment)'}, on top of each area’s normal background risk. Nothing is invented: if there’s no alert, Argus says Stay. Past disasters replay real events with real facts and links; their day-by-day percentages are modeled.</p>
+    <p>Right now uses Google DeepMind’s WeatherNext 2 AI forecast (64 runs, via Open-Meteo)${A.fc ? ' (connected)' : ''}: the chance for wind, fire weather, heavy rain, heat and snow is the share of runs that cross a danger line at your spot (gusts and fire-weather humidity come from ECMWF’s 51-run ensemble). It adds real NWS alerts and USGS earthquakes${A.live.ok ? ' (connected)' : ' (not reachable at the moment)'} and each area’s normal background risk. Nothing is invented. Past disasters replay real events with real facts and links; their day-by-day percentages are modeled.</p>
     <h4>Limits</h4><p>Outage and road-closure maps mostly can’t be read as data, so those come from news and agency reports that may be hours old. Earthquakes can’t be predicted; Argus shows background and aftershock risk only.</p>
     <h4>Privacy</h4><p>Your address isn’t stored. ${A.live.ok ? 'It goes once to the OpenStreetMap geocoder to find the spot.' : 'In this preview it never leaves your device.'}</p></div>`;
   }
@@ -201,11 +201,11 @@ window.A = window.A || {};
   A.rerender = () => { if (A.HERE) renderAll(); };
   A.onDay = d => { document.querySelectorAll('.days [data-t]').forEach(x => x.classList.toggle('on', +x.dataset.t === d)); };
   A.setPlace = async function (la, lo, label, k) {
-    A.HERE = { la, lo, label }; OPEN = null; renderAll(); A.fly(la, lo, k || (innerWidth > 760 ? (A.S.zoom || 5) : Math.max(2, (A.S.zoom || 5) * .65)));
+    A.HERE = { la, lo, label }; OPEN = null; renderAll(); if (k !== 'stay') A.fly(la, lo, k || 32);
     document.dispatchEvent(new CustomEvent('argus:place', { detail: { la, lo, label, scenario: A.S && A.S.id } }));
     if (A.S.id === 'week' && A.live.ok !== false) { await A.pointAlerts(la, lo); if (A.HERE.la === la && A.HERE.lo === lo) renderAll(); }
   };
-  A.onPick = (la, lo, label, isEv) => { const n = nearest(la, lo); A.setPlace(la, lo, label ? label + ' area' : (n.d < 25 ? 'Near ' : '') + (n.d < 60 ? n.c.n + ', ' + n.c.s : 'Map point'), isEv ? 6 : Math.max(3, 5)); };
+  A.onPick = (la, lo, label, isEv) => { const n = nearest(la, lo); A.setPlace(la, lo, label ? label + ' area' : (n.d < 25 ? 'Near ' : '') + (n.d < 60 ? n.c.n + ', ' + n.c.s : 'Map point'), 'stay'); };
   let tt; A.toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2800); };
 
   /* ---------- search ---------- */
@@ -235,16 +235,17 @@ window.A = window.A || {};
   function renderSeg() {
     const what = { week: 'Live alerts for today', airport: 'Wildfire, Orange County, Sept 2024', milton: 'Hurricane, Florida, Oct 2024', ridge: 'Earthquakes, Kern County, July 2019' };
     $('#seg').innerHTML = A.SC.map(s => `<button aria-pressed="${s === A.S}" data-s="${s.id}"><b>${s.kind === 'replay' ? esc(s.n) : 'Today'}</b><span>${esc(what[s.id] || '')}</span></button>`).join('');
-    $('#seg').querySelectorAll('button').forEach(b => b.onclick = () => { $('#pastm').open = false; setScenario(b.dataset.s); });
-    $('#pasts').textContent = A.S.kind === 'replay' ? 'Replay: ' + A.S.n : 'Past disasters';
-    $('#pastm').classList.toggle('on', A.S.kind === 'replay');
+    const pm = $('#pastm'), ps = $('#pasts');
+    $('#seg').querySelectorAll('button').forEach(b => b.onclick = () => { if (pm) pm.open = false; setScenario(b.dataset.s); });
+    if (ps) ps.textContent = A.S.kind === 'replay' ? 'Replay: ' + A.S.n : 'Past disasters';
+    if (pm) pm.classList.toggle('on', A.S.kind === 'replay');
   }
   function setScenario(id) {
     A.S = A.SC.find(s => s.id === id); renderSeg(); chip();
     $('#banner').hidden = !A.S.banner; $('#banner').innerHTML = A.S.banner ? `<span>${esc(A.S.banner)}</span> <button type="button" class="back">Back to today</button>` : '';
     if (A.S.banner) $('#banner .back').onclick = () => setScenario('week');
     A.T = 0; A.drawScenario(); A.drawLive(); A.drawTLDays();
-    const c = findCity(A.S.start); q.value = A.S.start; A.setPlace(c.la, c.lo, A.S.start);
+    const c = findCity(A.S.start); q.value = A.S.start; A.setPlace(c.la, c.lo, A.S.start, A.S.kind === 'replay' ? A.S.zoom * 4 : 'stay'); if (A.S.kind !== 'replay') A.zoomUS();
     if (A.S.id === 'milton') A.fly(26.5, -86, innerWidth > 760 ? 2.6 : 2);
   }
   function chip() {
@@ -257,6 +258,17 @@ window.A = window.A || {};
   A.drawTLDays = () => { $('#tld').innerHTML = [...Array(7)].map((_, t) => `<button data-t="${t}">${A.dayShort(t)}</button>`).join(''); $('#tld').querySelectorAll('button').forEach(b => b.onclick = () => { A.playing = false; $('#play').textContent = 'Play'; $('#play').setAttribute('aria-label', 'Play'); A.setT(+b.dataset.t); }); A.drawTL(); };
   A.drawTL = () => { A.onTime && A.onTime(); const d = Math.floor(A.T); $('#tlf').style.width = (A.T / 7 * 100) + '%'; document.querySelectorAll('#tld button').forEach(b => b.classList.toggle('on', +b.dataset.t === d)); };
   $('#play').onclick = () => { A.playing = !A.playing; $('#play').textContent = A.playing ? 'Pause' : 'Play'; $('#play').setAttribute('aria-label', A.playing ? 'Pause' : 'Play'); };
+  if ($('#leg')) $('#leg').innerHTML = '<b>Impact</b>' + A.legend();
+  if ($('#zme')) $('#zme').onclick = () => {
+    if (!navigator.geolocation) return A.toast('This browser can’t share a location. Type an address instead.');
+    A.toast('Asking for your location…');
+    navigator.geolocation.getCurrentPosition(p => {
+      const la = p.coords.latitude, lo = p.coords.longitude;
+      if (!A.inUS(la, lo)) return A.toast('That location is outside the US. Argus covers the United States only.');
+      const n = nearest(la, lo), label = n.d < 40 ? n.c.n + ', ' + n.c.s : 'Map point';
+      q.value = label === 'Map point' ? 'Your location' : label; A.setPlace(la, lo, label, 128);
+    }, () => A.toast('Location not shared. Type an address instead.'), { timeout: 10000, maximumAge: 600000 });
+  };
   $('#zin').onclick = () => A.zoomBy(1.6); $('#zout').onclick = () => A.zoomBy(1 / 1.6); $('#zus').onclick = () => A.zoomUS();
 
   /* ---------- views: one section at a time in the middle column ---------- */
@@ -278,7 +290,7 @@ window.A = window.A || {};
   if (!A.playing) $('#play').textContent = 'Play';
   fetch('data/geo.json').then(r => r.json()).then(geo => {
     A.mapInit(geo);
-    const c = findCity(A.S.start); q.value = A.S.start; A.setPlace(c.la, c.lo, A.S.start);
+    const c = findCity(A.S.start); q.value = A.S.start; A.setPlace(c.la, c.lo, A.S.start, 'stay'); /* start on the whole US */
     A.loadLive().then(ok => { chip(); A.drawLive(); if (ok && A.HERE && A.S.id === 'week') { A.pointAlerts(A.HERE.la, A.HERE.lo).then(() => renderAll()); } });
   });
 })();

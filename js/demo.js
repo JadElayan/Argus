@@ -99,6 +99,8 @@ body.dm-mapfull #argus-walker{z-index:60}body.dm-mapfull #argus-bub{z-index:61}
     ev: [
       { n: 'Eaton Fire', t: 'Eaton Fire', k: 'fire', c: [34.2, -118.12], r: 9, p: [.5, .95, 1, .85, .55, .35, .25], hz: { fire: .97, smoke: .9, power: .8 },
         m: [[34.205, -118.09, 'Ignition, Eaton Canyon']],
+        /* Approximate growth at noon each day (Jan 6 to 12), after CAL FIRE updates: starts 6:18 PM Jan 7, Santa Ana winds push it southwest into Altadena. */
+        fire: { ig: [34.205, -118.09], acres: [0, 0, 10600, 13700, 14000, 14021, 14021], to: [225, 225, 225, 220, 210, 210, 210], mph: [40, 60, 55, 30, 15, 10, 10], smoke: [225, 225, 230, 230, 220, 220, 220] },
         roads: ['Lake Ave and Lincoln Ave jammed with evacuees', 'Angeles Crest Hwy (SR-2) closed', 'Power lines down across Altadena'], dest: 'south and west toward Pasadena and Glendale, away from the foothills' },
       { n: 'Santa Ana windstorm', t: 'Santa Ana winds', k: 'fire', quiet: 1, c: [34.25, -118.3], r: 70, p: [.8, 1, .9, .5, .3, .2, .15], hz: { fire: .8, power: .7, smoke: .5 } }
     ],
