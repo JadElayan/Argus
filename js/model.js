@@ -93,6 +93,13 @@ window.A = window.A || {};
   /* Official orders. Evacuate shows ONLY when an official order covers the address:
      a county order in the replay data, or a live NWS "Evacuation Immediate" alert at the point.
      Our own model scores cap at Prepare. */
+  /* Normalize replay orders: t (Date) -> day index from d0; s/area/l -> by/title/url. */
+  const fmtWhen = d => d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  function ordersOf(S) {
+    if (!S.orders) return [];
+    if (!S._orders) S._orders = S.orders.map(o => ({ t: o.t instanceof Date ? (o.t - S.d0) / 864e5 : o.t, when: o.when || (o.t instanceof Date ? fmtWhen(o.t) : ''), by: o.by || o.s, title: o.title || ('Evacuation order: ' + o.area), url: o.url || (o.l && o.l.u), c: o.c, r: o.r, end: o.end, hz: o.hz || (A.SC && A.SC.length && S.ev[0] && S.ev[0].k) }));
+    return S._orders;
+  }
   A.orderAt = function (la, lo, t) {
     const S = A.S;
     if (S.id === 'week') {
@@ -100,11 +107,11 @@ window.A = window.A || {};
       return a ? { by: a.sender || 'National Weather Service', title: a.headline || a.event, when: a.sent ? new Date(a.sent).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'Now', url: a.url, hz: A.alertHz(a.event) || 'fire', live: true } : null;
     }
     let best = null;
-    for (const o of S.orders || []) if (t >= o.t && (o.end == null || t < o.end) && dist(la, lo, o.c[0], o.c[1]) <= o.r && (!best || o.t > best.t)) best = o;
+    for (const o of ordersOf(S)) if (t >= o.t && (o.end == null || t < o.end) && dist(la, lo, o.c[0], o.c[1]) <= o.r && (!best || o.t > best.t)) best = o;
     return best;
   };
   A.nextOrder = function (la, lo, t) {
-    return (A.S.orders || []).filter(o => o.t > t && dist(la, lo, o.c[0], o.c[1]) <= o.r).sort((a, b) => a.t - b.t)[0] || null;
+    return ordersOf(A.S).filter(o => o.t > t && dist(la, lo, o.c[0], o.c[1]) <= o.r).sort((a, b) => a.t - b.t)[0] || null;
   };
 
   /* Stay / Prepare / Evacuate. Model scores alone never go past Prepare. */
