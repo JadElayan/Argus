@@ -59,7 +59,7 @@ node tools/people-check.js "Irvine, CA" 33.684 -117.826
 ## What it costs, and how your keys are protected
 
 - One live lookup = 2 Tavily searches, a 3rd only when the first two find little, plus one small Claude
-  call if that key is set. Local news uses up to 6 searches per place.
+  call if that key is set. Local news uses up to 7 searches per place.
 - Answers are cached for 15 minutes per town, so repeat lookups of the same place cost nothing.
 - The live endpoints answer **only your Argus page**: another website or a bare script gets refused.
   Live lookups are also rate-limited (40 per visitor per 10 minutes, 300 per hour); past that, the

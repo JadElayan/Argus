@@ -65,30 +65,47 @@ window.A = window.A || {};
     if (/wind/.test(s)) return 'power';
     return null;
   };
-  const sevFloor = ev => /warning/i.test(ev) ? .8 : /watch/i.test(ev) ? .5 : /advisory/i.test(ev) ? .3 : .2;
+  const active = a => !a.ends || Date.parse(a.ends) > Date.now();
+  const priority = a => !a ? 0 : /warning/i.test(a.event) ? 3 : /watch/i.test(a.event) ? 2 : /advisory/i.test(a.event) ? 1 : 0;
+
+  A.activeAlerts = () => A.S.id === 'week' ? (A.live.point || []).filter(active).sort((a, b) => priority(b) - priority(a)) : [];
 
   A.model = function (la, lo) {
     const S = A.S, out = {};
-    const pts = (S.id === 'week' && A.live && A.live.point) || [];
+    const alerts = {};
+    for (const a of A.activeAlerts()) {
+      const k = A.alertHz(a.event);
+      if (k) alerts[k] ??= a;
+    }
     for (const h of A.HZ) {
-      const b = base(h.k, la, lo, S.m), days = []; let top = null, topc = 0, live = null;
+      const b = base(h.k, la, lo, S.m), live = alerts[h.k] || null;
+      const fc = A.fcFor ? A.fcFor(la, lo, h.k) : null;
+      if (fc) {
+        const days = fc.p.slice(0, 7), pk = Math.max(...days), pd = days.indexOf(pk); /* the 10-day view is in js/coming.js */
+        out[h.k] = { days, pk, pd, b, ev: null, i: pk, live, fc };
+        continue;
+      }
+      const days = []; let top = null, topc = 0;
       for (let t = 0; t < 7; t++) {
         let q = 1;
         for (const e of S.ev) { const w = e.hz[h.k]; if (!w) continue; const c = w * e.p[t] * gain(e, la, lo, t); q *= 1 - c; if (c > topc) { topc = c; top = e; } }
         const j = (hash(la + t, lo + h.k.length) - .5) * .02;
         days.push(Math.max(.005, Math.min(.97, 1 - (1 - b) * q + j)));
       }
-      /* Live view: real forecast odds from Google WeatherNext 2 (js/forecast.js) replace the background model for these hazards. */
-      const fc = A.fcFor ? A.fcFor(la, lo, h.k) : null;
-      if (fc) for (let t = 0; t < 7; t++) days[t] = fc.p[t] != null ? fc.p[t] : days[t];
-      for (const a of pts) if (A.alertHz(a.event) === h.k) { const f = sevFloor(a.event); live = a; for (let t = 0; t < 3; t++) days[t] = Math.max(days[t], f * (1 - t * .15)); topc = Math.max(topc, f); }
+      /* Prediction demo: odds come only from what the forecast runs showed on that day (no hindsight). */
+      const ens = S.asOf && A.storm ? S.ev.find(x => x.ens) : null;
+      if (ens && ['storm', 'power', 'flood', 'severe'].includes(h.k)) {
+        const now = Math.floor(A.T || 0), R = A.storm.asOf(ens, now, la, lo);
+        for (let t = 0; t < 7; t++) days[t] = (t < now ? A.storm.asOf(ens, t, la, lo) : R)[h.k][t];
+        topc = Math.max(...days); top = ens;
+      }
       if (h.k === 'quake' && S.id === 'week' && A.live && A.live.quakes) {
         const near = A.live.quakes.filter(q => dist(la, lo, q.la, q.lo) < 100);
         const big = near.filter(q => q.mag >= 4 && Date.now() - q.time < 3 * 864e5).length;
         if (big) for (let t = 0; t < 7; t++) days[t] = Math.max(days[t], .12 / (1 + t));
       }
       const pk = Math.max(...days), pd = days.indexOf(pk);
-      out[h.k] = { days, pk, pd, b, ev: topc > .04 ? top : null, i: fc ? Math.max(topc, pk) : topc, live, fc };
+      out[h.k] = { days, pk, pd, b, ev: topc > .04 ? top : null, i: topc, live, fc };
     }
     return out;
   };
@@ -107,7 +124,7 @@ window.A = window.A || {};
   A.orderAt = function (la, lo, t) {
     const S = A.S;
     if (S.id === 'week') {
-      const a = ((A.live && A.live.point) || []).find(x => /evacuation immediate/i.test(x.event || ''));
+      const a = A.activeAlerts().find(x => /evacuation immediate/i.test(x.event));
       return a ? { by: a.sender || 'National Weather Service', title: a.headline || a.event, when: a.sent ? new Date(a.sent).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'Now', url: a.url, hz: A.alertHz(a.event) || 'fire', live: true } : null;
     }
     let best = null;
@@ -120,67 +137,40 @@ window.A = window.A || {};
 
   /* Stay / Prepare / Evacuate. Model scores alone never go past Prepare. */
   A.level = (M, la, lo, t) => {
-    let lv = 'stay', h = null;
-    for (const z of A.HZ) if (M[z.k].pk >= .3 && (!h || M[z.k].pk > M[h].pk)) { lv = 'prep'; h = z.k; }
     const H = A.HERE || {}, o = A.orderAt(la == null ? H.la : la, lo == null ? H.lo : lo, t == null ? (A.T || 0) : t);
-    if (o) { lv = 'evac'; h = o.hz && M[o.hz] ? o.hz : h; }
-    return { lv, h, order: o };
-  };
-
-  A.agree = r => {
-    if (r.fc) { const f = r.fc; return { fc: true, model: f.model, n: f.n, of: f.of, lo: Math.round(Math.max(0, f.p[f.pd] - 1.96 * Math.sqrt(f.p[f.pd] * (1 - f.p[f.pd]) / f.of)) * 100), hi: Math.round(Math.min(1, f.p[f.pd] + 1.96 * Math.sqrt(f.p[f.pd] * (1 - f.p[f.pd]) / f.of)) * 100) }; } const sp = .04 + .12 * (1 - r.i) * (r.pk > .2 ? 1 : .3); return { n: Math.max(2, Math.min(5, Math.round(5 - sp * 14))), lo: Math.max(0, Math.round((r.pk - sp) * 100)), hi: Math.min(99, Math.round((r.pk + sp * .8) * 100)) }; };
-
-  /* receipts: inputs behind a score */
-  A.SRC = {
-    ndfd: ['NWS forecast grids (NDFD)', 'https://digital.weather.gov'],
-    alerts: ['NWS active alerts', 'https://www.weather.gov/alerts'],
-    wfas: ['USFS Wildland Fire Assessment System', 'https://www.wfas.net'],
-    nri: ['FEMA National Risk Index', 'https://hazards.fema.gov/nri/map'],
-    airnow: ['EPA AirNow', 'https://www.airnow.gov'],
-    firms: ['NASA FIRMS fire detections', 'https://firms.modaps.eosdis.nasa.gov/map/'],
-    hrrr: ['NOAA HRRR-Smoke model', 'https://rapidrefresh.noaa.gov/hrrr/HRRRsmoke/'],
-    nhc: ['National Hurricane Center', 'https://www.nhc.noaa.gov'],
-    ai: ['AI weather model ensemble', null],
-    spc: ['NOAA Storm Prediction Center', 'https://www.spc.noaa.gov'],
-    wpc: ['NOAA Weather Prediction Center', 'https://www.wpc.ncep.noaa.gov'],
-    nwps: ['NWS National Water Prediction Service', 'https://water.noaa.gov'],
-    fema: ['FEMA flood maps', 'https://msc.fema.gov/portal/home'],
-    heat: ['NWS HeatRisk', 'https://www.wpc.ncep.noaa.gov/heatrisk/'],
-    usgs: ['USGS earthquake catalog', 'https://earthquake.usgs.gov/earthquakes/map/'],
-    usgsh: ['USGS seismic hazard model', 'https://earthquake.usgs.gov/hazards/'],
-    eia: ['EIA Grid Monitor', 'https://www.eia.gov/electricity/gridmonitor/'],
-    util: ['Utility outage and shutoff notices', null],
-    hist: ['DOE outage reports (OE-417)', 'https://www.oe.netl.doe.gov/OE417_annual_summary.aspx']
-  };
-  const nri = (b, hi) => b > hi ? 'Very high' : b > hi * .6 ? 'High' : b > hi * .3 ? 'Moderate' : 'Low';
-  A.receipts = function (k, r, la, lo) {
-    const i = r.i, b = r.b, e = r.ev, Rn = Math.round;
-    const L = (lab, val, src, w, live) => ({ lab, val, src, w: Math.max(.05, Math.min(1, w)), live });
-    const out = [];
-    if (r.live) out.push(L('Active NWS alert here', r.live.event, 'alerts', .9, true));
-    if (r.fc) { /* real forecast numbers instead of modeled inputs */
-      const f = r.fc, day = A.dayShort(f.pd), num = v => isNaN(v) ? '—' : (Math.abs(v) < 10 && f.unit.includes(' in') ? v.toFixed(1) : Math.round(v)) + f.unit;
-      out.push(L(`${f.model} ${f.label}, ${day}`, `${f.n} of ${f.of}`, f.src, Math.max(.1, f.p[f.pd]), true),
-        L(`Middle forecast, ${day}`, num(f.med), f.src, .6, true), L(`Worst 1 in 10 runs, ${day}`, num(f.hi), f.src, .5, true));
-      if (f.extra && f.extra.gust && f.extra.gust.src !== f.src) { const g = f.extra.gust; out.push(L(`${g.model} ${g.label}, ${A.dayShort(g.pd)}`, `${g.n} of ${g.of}`, 'ifs', Math.max(.1, g.p[g.pd]), true)); }
-      out.push(L('Long-term risk here', nri(b, k === 'fire' ? .08 : .05), k === 'flood' ? 'fema' : 'nri', b * 10));
-      return out;
+    if (o) return { lv: 'evac', h: o.hz, order: o, alert: null };
+    const day = Math.floor(t ?? A.T);
+    const alert = A.activeAlerts().find(a => priority(a) > 0);
+    if (alert) return { lv: 'prep', h: A.alertHz(alert.event), order: null, alert };
+    let peak = null, highest = 0;
+    for (const { k } of A.HZ) {
+      const r = M[k];
+      if (A.S.id === 'week' && !r.fc) continue;
+      const score = A.S.asOf ? Math.max(...r.days.slice(day)) : A.S.kind === 'replay' ? r.days[day] : r.pk; /* prediction demo: what's ahead from today */
+      if (score >= .3 && score > highest) { peak = k; highest = score; }
     }
-    switch (k) {
-      case 'fire': out.push(L('Peak wind gusts', Rn(14 + 52 * i) + ' mph', 'ndfd', i), L('Lowest humidity', Rn(42 - 36 * i) + '%', 'ndfd', i * .9), L('Vegetation dryness', Rn(48 + 49 * i) + 'th percentile', 'wfas', .4 + i * .5), L('Long-term wildfire risk here', nri(b, .08), 'nri', b * 8), L('Fire weather warning', i > .5 ? 'Red Flag Warning' : 'None', 'alerts', i > .5 ? .8 : .05)); break;
-      case 'smoke': out.push(L('Forecast air quality (AQI)', Rn(28 + 175 * i), 'airnow', i), L('Fires upwind', i > .3 ? Rn(2 + 9 * i) + ' detected' : 'None nearby', 'firms', i * .8), L('Smoke plume forecast', i > .4 ? 'Over your area' : 'Clear', 'hrrr', i * .9)); break;
-      case 'storm': { const tr = e && e.tr, dd = tr ? Math.min(...tr.map(p => dist(la, lo, p[0], p[1]))) : 0;
-        out.push(L('Closest forecast track pass', tr ? Rn(dd * .621) + ' mi' : 'No active storm', 'nhc', i), L('Peak sustained wind', Rn(20 + 105 * i) + ' mph', 'nhc', i), L('Storm surge (if coastal)', i > .3 ? Rn(2 + 11 * i) + ' ft' : 'Under 1 ft', 'nhc', i * .7), L('Track agreement across models', tr ? Rn(55 + 40 * i) + '% in the cone' : 'n/a', 'ai', .3 + i * .6), L('Season and location', nri(b, .05), 'nri', b * 12)); break; }
-      case 'severe': out.push(L('Outlook category', ['General thunder', 'Marginal', 'Slight', 'Enhanced', 'Moderate'][Math.min(4, Rn(i * 5))], 'spc', i), L('Storm fuel (CAPE)', Rn(300 + 2700 * i) + ' J/kg', 'spc', i * .9), L('Wind shear', Rn(15 + 45 * i) + ' kt', 'spc', i * .8), L('Long-term tornado risk here', nri(b, .07), 'nri', b * 10)); break;
-      case 'flood': out.push(L('Rain forecast, peak 24 h', (0.2 + 5.3 * i).toFixed(1) + ' in', 'wpc', i), L('Nearest river gauge', Rn(35 + 70 * i) + '% of flood stage', 'nwps', i * .9), L('Ground already soaked', i > .4 ? 'Yes' : 'No', 'wpc', i * .6), L('FEMA flood zone', b > .035 ? 'Zone AE (high risk)' : 'Zone X (lower risk)', 'fema', b * 14)); break;
-      case 'heat': out.push(L('Forecast high', Rn(78 + 40 * Math.max(i, b * 4)) + '°F', 'ndfd', i), L('Overnight low', Rn(55 + 33 * Math.max(i, b * 4)) + '°F', 'ndfd', i * .8), L('HeatRisk level', ['Little', 'Minor', 'Moderate', 'Major', 'Extreme'][Math.min(4, Rn(i * 4.4))], 'heat', i)); break;
-      case 'winter': out.push(L('Snow forecast', Rn(30 * i) + ' in', 'wpc', i), L('Lowest wind chill', Rn(30 - 45 * i) + '°F', 'ndfd', i * .8), L('Winter warning', i > .5 ? 'Winter Storm Warning' : 'None', 'alerts', i > .5 ? .8 : .05)); break;
-      case 'quake': { let n = '—', big = '—';
-        if (A.live && A.live.quakes && A.S.id === 'week') { const nq = A.live.quakes.filter(q => dist(la, lo, q.la, q.lo) < 100); n = nq.length + ' (live)'; const m = nq.sort((a, b) => b.mag - a.mag)[0]; big = m ? 'M' + m.mag.toFixed(1) + ' (live)' : 'None'; }
-        else if (e) { n = Rn(40 + 900 * i) + ' aftershocks'; big = 'M7.1'; }
-        out.push(L('Background weekly chance of strong shaking', (b * 100).toFixed(1) + '%', 'usgsh', b * 20), L('Quakes M2.5+ within 100 km, past week', n, 'usgs', i || .1), L('Largest nearby quake', big, 'usgs', i || .1));
-        if (e) out.push(L('Aftershock forecast, M5+ nearby', Rn(100 * i * .9) + '% chance', 'usgs', i)); break; }
-      case 'power': out.push(L('Main driver', e ? e.n : 'Normal conditions', 'util', i), L('Grid demand vs capacity', Rn(70 + 28 * (A.S.id === 'airport' ? i : i * .4)) + '%', 'eia', i * .6), L('Past outages in similar events', i > .4 ? 'Frequent' : 'Rare', 'hist', i * .5)); break;
+    return { lv: peak ? 'prep' : 'stay', h: peak, order: null, alert: null };
+  };
+
+  A.SRC = {
+    alerts: ['NWS active alerts', 'https://www.weather.gov/alerts'],
+    usgs: ['USGS earthquake catalog', 'https://earthquake.usgs.gov/earthquakes/map/']
+  };
+  A.receipts = function (k, r, la, lo) {
+    const out = [], f = r.fc;
+    if (r.live && active(r.live)) out.push({ lab: 'Active NWS alert', val: r.live.event, src: 'alerts', url: r.live.url });
+    if (f) {
+      const runs = x => ({ lab: x.model + ' ' + x.label + ', ' + A.dayShort(x.pd), val: x.n + ' of ' + x.of, src: x.src });
+      out.push(runs(f));
+      const value = n => (f.unit.includes(' in') ? n.toFixed(1) : Math.round(n)) + f.unit;
+      out.push({ lab: 'Median, ' + A.dayShort(f.pd), val: value(f.med), src: f.src });
+      out.push({ lab: (k === 'fire' ? '10th' : '90th') + ' percentile, ' + A.dayShort(f.pd), val: value(f.hi), src: f.src });
+      if (f.extra?.gust && f.extra.gust.src !== f.src) out.push(runs(f.extra.gust));
+    }
+    if (k === 'quake' && A.S.id === 'week' && A.live?.quakes) {
+      const near = A.live.quakes.filter(q => dist(la, lo, q.la, q.lo) < 100);
+      out.push({ lab: 'Quakes M2.5+ within 100 km, past week', val: near.length, src: 'usgs' });
+      if (near.length) out.push({ lab: 'Largest nearby quake', val: 'M' + Math.max(...near.map(q => q.mag)).toFixed(1), src: 'usgs' });
     }
     return out;
   };
@@ -197,22 +187,14 @@ window.A = window.A || {};
     quake: [['USGS latest earthquakes', 'https://earthquake.usgs.gov/earthquakes/map/'], ['USGS hazard maps', 'https://earthquake.usgs.gov/hazards/']],
     power: [['EIA Grid Monitor', 'https://www.eia.gov/electricity/gridmonitor/'], ['Power outage safety', 'https://www.ready.gov/power-outages']]
   };
-  A.why = function (k, r, la, lo) {
-    const m = A.S.m, low = r.pk < .15, links = MORE[k].slice();
-    const facts = (A.S.facts || []).filter(f => f.k === k || (k === 'power' && f.k === 'power'));
+  A.why = function (k, r) {
+    const facts = (A.S.facts || []).filter(f => f.k === k);
     let t;
-    if (k === 'quake') t = r.ev ? 'After a big quake, the chance of strong aftershocks is high at first and drops each day. This follows the way USGS forecasts aftershocks.' : 'Earthquakes can’t be predicted. This is the background chance of strong shaking in a week for this area, from USGS hazard maps' + (A.live && A.live.quakes && A.S.id === 'week' ? ', adjusted for quakes nearby in the past few days.' : '.');
-    else if (!low) t = r.ev ? `Driven by the ${r.ev.n.toLowerCase()}. The closer and stronger it gets, the higher the score.` : 'Driven by an active alert for this location.';
-    else t = ({
-      fire: lo > -104 ? 'Winds are light and humidity is normal this week.' : 'Vegetation is moist and wildfires are uncommon here this time of year.',
-      smoke: 'No large fires upwind.',
-      storm: m >= 5 && m <= 10 ? 'No tropical storms are forecast to come near.' : 'Hurricane season runs June 1 to November 30. No tropical systems are active.',
-      severe: 'Storm fuel and wind shear are both low here this week.',
-      flood: 'Little rain in the forecast and rivers are below flood stage.',
-      heat: m >= 4 && m <= 9 ? 'Highs stay below dangerous levels.' : 'Highs are far below dangerous levels this time of year.',
-      winter: la < 35 ? 'Too warm for snow or ice here.' : 'No winter storms forecast to reach this area.',
-      power: 'No major weather is threatening the grid here.'
-    })[k];
-    return { t, links, facts };
+    if (r.fc) t = k === 'power'
+      ? 'Argus checks sustained winds of at least 40 mph and gusts of at least 58 mph. When both forecasts are available, each day shows the higher percentage.'
+      : 'Each percentage is the share of ' + r.fc.model + ' ' + r.fc.label + '.';
+    else if (A.S.kind === 'replay') t = 'Argus modeled these percentages for the replay. Historical reports describe what happened.';
+    else t = 'This demo estimate uses a background score for the area and season. It is not an official forecast.';
+    return { t, links: MORE[k], facts };
   };
 })();

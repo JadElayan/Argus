@@ -4,7 +4,7 @@
      group: news (local news on each hazard), official (.gov / county / city pages),
             impacts (power shutoffs, road closures), past (what happened here before).
    Uses Tavily only: every item is a real page with its URL. Claude is not called here (see the brief).
-   Budget: at most 3 hazards + 3 shared searches = 6 basic credits, cached 15 min per town + hazard.
+   Budget: at most 3 hazards + 4 shared searches = 7 basic credits, cached 15 min per town + hazard.
    With no key, returns unavailable: 'off' and no items (never invented). Nothing is stored or logged. */
 
 const T = require('../lib/tavily');
@@ -25,6 +25,58 @@ const WORDS = {
 const ALL = Object.keys(WORDS);
 const ANY = 'wildfire OR flooding OR storm OR "power outage" OR evacuation OR earthquake OR "heat advisory"';
 const NEWS_SKIP = ['youtube.com', 'facebook.com', 'tiktok.com', 'pinterest.com'];
+
+/* Utilities and road agencies by state, so power and road results come from the people who run them. */
+const LOCAL_DOMAINS = {
+  CA: ['sce.com', 'sdge.com', 'pge.com', 'ladwp.com', 'dot.ca.gov', 'quickmap.dot.ca.gov', 'chp.ca.gov'],
+  FL: ['fpl.com', 'duke-energy.com', 'tampaelectric.com', 'fdot.gov', 'fl511.com'],
+  TX: ['oncor.com', 'centerpointenergy.com', 'aepnet.org', 'txdot.gov', 'drivetexas.org'],
+  NY: ['coned.com', 'nationalgridus.com', 'dot.ny.gov', '511ny.org'],
+  LA: ['entergy.com', 'cleco.com', 'dotd.la.gov'],
+  NC: ['duke-energy.com', 'ncdot.gov'], SC: ['duke-energy.com', 'dominionenergy.com', 'scdot.org'],
+  GA: ['georgiapower.com', 'dot.ga.gov'], AZ: ['aps.com', 'srpnet.com', 'azdot.gov'],
+  WA: ['pse.com', 'seattle.gov', 'wsdot.wa.gov'], OR: ['portlandgeneral.com', 'pacificpower.net', 'oregon.gov']
+};
+const STATES = { alabama:'AL',alaska:'AK',arizona:'AZ',arkansas:'AR',california:'CA',colorado:'CO',connecticut:'CT',delaware:'DE',florida:'FL',georgia:'GA',hawaii:'HI',idaho:'ID',illinois:'IL',indiana:'IN',iowa:'IA',kansas:'KS',kentucky:'KY',louisiana:'LA',maine:'ME',maryland:'MD',massachusetts:'MA',michigan:'MI',minnesota:'MN',mississippi:'MS',missouri:'MO',montana:'MT',nebraska:'NE',nevada:'NV','new hampshire':'NH','new jersey':'NJ','new mexico':'NM','new york':'NY','north carolina':'NC','north dakota':'ND',ohio:'OH',oklahoma:'OK',oregon:'OR',pennsylvania:'PA','rhode island':'RI','south carolina':'SC','south dakota':'SD',tennessee:'TN',texas:'TX',utah:'UT',vermont:'VT',virginia:'VA',washington:'WA','west virginia':'WV',wisconsin:'WI',wyoming:'WY' };
+
+/* City, county and state for the point (OpenStreetMap Nominatim, 1.5 s cap, cached per rounded point). */
+const placeCache = new Map();
+async function where(la, lo) {
+  const k = la.toFixed(2) + ',' + lo.toFixed(2);
+  if (placeCache.has(k)) return placeCache.get(k);
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 1500);
+  let out = null;
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&addressdetails=1&lat=${la}&lon=${lo}`,
+      { headers: { 'user-agent': 'Argus-hackathon/1.0', 'accept-language': 'en' }, signal: ac.signal });
+    if (r.ok) {
+      const a = (await r.json()).address || {};
+      out = { city: a.city || a.town || a.village || a.hamlet || null, county: a.county || null,
+        state: STATES[String(a.state || '').toLowerCase()] || null };
+    }
+  } catch (e) { out = null; } finally { clearTimeout(t); }
+  if (placeCache.size > 300) placeCache.clear();
+  placeCache.set(k, out);
+  return out;
+}
+
+const norm = s => String(s || '').toLowerCase();
+/* True when a power or road page is really about this town or county: the place is in the title, or it is near the top of
+   the text and the title is about an outage or closure. Video pages are skipped, since their text is mostly other headlines. */
+/* News is kept when it names the city, or the state (so a same-named county elsewhere, like Orange County FL, drops out). */
+function inState(r, city, stateName) {
+  if (/\/video/i.test(r.url || '')) return false;
+  const t = norm(r.title) + ' ' + norm(r.content).slice(0, 600);
+  return t.includes(norm(city)) || (stateName && t.includes(stateName)) || (stateName === 'california' && /southern california|socal|southland/.test(t));
+}
+const IMPACT_RE = /outage|shutoff|psps|power|closure|closed|road|freeway|highway|lane|evacuat|school/i;
+function mentions(r, names) {
+  if (/\/video/i.test(r.url || '')) return false;
+  const title = norm(r.title), top = norm(r.content).slice(0, 400);
+  const inTitle = names.some(n => n && title.includes(n));
+  const inTop = names.some(n => n && top.includes(n));
+  return (inTitle && IMPACT_RE.test(title + ' ' + top)) || (inTop && IMPACT_RE.test(title));
+}
 
 const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
 
@@ -54,16 +106,32 @@ async function signals(q, env, now = Date.now(), gate = null) {
   hz = [...new Set(hz)].slice(0, 3);
   const key = env.TAVILY_API_KEY, ms = 4500;
 
-  const jobs = hz.map(h => ({ group: 'news', hazard: h,
-    run: () => T.search(key, { query: `${town} ${WORDS[h]}`, topic: 'news', time_range: 'week', exclude: NEWS_SKIP, max: 6, ms }) }));
-  if (!hz.length) jobs.push({ group: 'news', hazard: null,
-    run: () => T.search(key, { query: `${town} ${ANY}`, topic: 'news', time_range: 'week', exclude: NEWS_SKIP, max: 6, ms }) });
+  /* Make every search local: city, county and state from the point, falling back to the label. */
+  const geo = await where(la, lo) || {};
+  const m = town.match(/^([^,]+)(?:,\s*([A-Za-z]{2}))?/) || [];
+  const city = geo.city || (m[1] || town).trim();
+  const state = geo.state || (m[2] ? m[2].toUpperCase() : null);
+  const county = geo.county || null;
+  const here = [`"${city}"`, county ? `"${county}"` : '', state || ''].filter(Boolean).join(' ');
+  const names = [norm(city), county ? norm(county).replace(/ county$/, ' county') : null];
+  const local = r => mentions(r, names);
+  const stateName = state ? (Object.keys(STATES).find(k => STATES[k] === state) || null) : null;
+  const newsLocal = r => inState(r, city, stateName);
+  const IMPACT = '"power outage" OR "power shutoff" OR "PSPS" OR "road closed" OR "road closure" OR "lane closure" OR "school closed"';
+
+  const jobs = hz.map(h => ({ group: 'news', hazard: h, filter: newsLocal,
+    run: () => T.search(key, { query: `${here} ${WORDS[h]}`, topic: 'news', time_range: 'week', exclude: NEWS_SKIP, max: 6, ms }) }));
+  if (!hz.length) jobs.push({ group: 'news', hazard: null, filter: newsLocal,
+    run: () => T.search(key, { query: `${here} ${ANY}`, topic: 'news', time_range: 'week', exclude: NEWS_SKIP, max: 6, ms }) });
   jobs.push({ group: 'official', hazard: null,
-    run: () => T.search(key, { query: `${town} emergency alert evacuation shelter ${hz.join(' ')}`.trim(), topic: 'general', time_range: 'month', domains: ['*.gov', '*.us'], max: 6, ms }) });
-  jobs.push({ group: 'impacts', hazard: null,
-    run: () => T.search(key, { query: `${town} "power outage" OR "public safety power shutoff" OR "road closed" OR "school closed"`, topic: 'news', time_range: 'day', exclude: NEWS_SKIP, max: 6, ms }) });
+    run: () => T.search(key, { query: `${here} emergency alert evacuation shelter ${hz.join(' ')}`.trim(), topic: 'general', time_range: 'month', domains: ['*.gov', '*.us'], max: 6, ms }) });
+  /* Power and roads: local news that names the town or county, plus the state's utilities and road agency. Non-local results are dropped. */
+  jobs.push({ group: 'impacts', hazard: null, filter: local,
+    run: () => T.search(key, { query: `${here} ${IMPACT}`, topic: 'news', time_range: 'week', exclude: NEWS_SKIP, max: 8, ms }) });
+  if (state && LOCAL_DOMAINS[state]) jobs.push({ group: 'impacts', hazard: null, filter: local,
+    run: () => T.search(key, { query: `${city} ${county || ''} power outage OR shutoff OR road closure`, topic: 'general', time_range: 'week', domains: LOCAL_DOMAINS[state], max: 6, ms }) });
   jobs.push({ group: 'past', hazard: null,
-    run: () => T.search(key, { query: `${town} ${hz[0] ? hz[0] : 'disaster'} damage history past years`, topic: 'general', max: 4, ms }) });
+    run: () => T.search(key, { query: `${here} ${hz[0] ? hz[0] : 'disaster'} damage history past years`, topic: 'general', max: 4, ms }) });
 
   const t0 = Date.now();
   const settled = await Promise.race([
@@ -77,12 +145,12 @@ async function signals(q, env, now = Date.now(), gate = null) {
   settled.forEach((s, i) => {
     if (s.status !== 'fulfilled') return;
     for (const r of s.value) {
-      if (seen.has(r.url)) continue;
+      if (seen.has(r.url) || (jobs[i].filter && !jobs[i].filter(r))) continue;
       seen.add(r.url);
       items.push(shape(r, jobs[i].group, jobs[i].hazard));
     }
   });
-  return { status: 200, body: { asOf, place: town, hazards: hz, ms: Date.now() - t0, items } };
+  return { status: 200, body: { asOf, place: town, area: { city, county, state }, hazards: hz, ms: Date.now() - t0, items } };
 }
 
 module.exports = async (req, res) => {
