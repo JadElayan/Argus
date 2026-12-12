@@ -53,42 +53,77 @@ window.A = window.A || {};
     const peak = 'Peaks ' + dayLong(pd) + ' at ' + pct(pk) + '%';
     return peak + (after < 0 ? '.' : ', then falls to ' + pct(days[after]) + '% ' + dayLong(after) + '.');
   }
-  const asOf = () => A.S.kind === 'replay' ? 'as of ' + dayDate(0).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'as of ' + new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) + ' today';
+  const weather = { fire: 'Fire weather', flood: 'Heavy rain', heat: 'Extreme heat', winter: 'Heavy snow or extreme cold', power: 'Strong wind' };
+  const hazardName = k => M[k].fc ? weather[k] : A.HN[k].n;
+  const until = a => a.ends ? ' · Until ' + new Date(a.ends).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }) : '';
+  const activeAlerts = () => (A.live.point || []).filter(a => !a.ends || Date.parse(a.ends) > Date.now());
+
+  function recommendation({ order, alert, h }) {
+    if (order) return {
+      label: 'Evacuate', title: order.title, source: order.by + ' · ' + order.when,
+      url: order.url, action: 'Read the official order'
+    };
+    if (alert) return {
+      label: 'Prepare', title: alert.event, source: (alert.sender || 'National Weather Service') + until(alert),
+      url: alert.url, action: ACT[h][0]
+    };
+    if (A.S.id !== 'week') {
+      const day = Math.floor(A.T);
+      const top = h || A.HZ.reduce((a, b) => M[a.k].days[day] >= M[b.k].days[day] ? a : b).k;
+      return {
+        label: h ? 'Prepare' : 'Stay', title: hazardName(top),
+        source: `${pct(M[top].days[day])}% · Modeled estimate for ${dayLong(day)}`,
+        action: h ? ACT[h][0] : 'No modeled risk reaches 30% on this day'
+      };
+    }
+    if (h) {
+      const r = M[h];
+      return { label: 'Prepare', title: hazardName(h), source: `${pct(r.pk)}% of ${r.fc.model} runs meet the threshold ${dayLong(r.pd)}`, action: ACT[h][0] };
+    }
+    const other = activeAlerts()[0];
+    if (other) return { label: 'Local alert', title: other.event, source: (other.sender || 'National Weather Service') + until(other), url: other.url };
+    if (A.live.point === undefined || A.fc === undefined) return { label: 'Checking', title: 'Looking up local conditions' };
+    if (!A.live.point) return { label: 'Limited data', title: 'Local alerts unavailable', source: 'Check the National Weather Service for current alerts.', url: A.SRC.alerts[1] };
+    return {
+      label: 'Stay informed', title: 'No active NWS alerts',
+      source: Object.values(M).some(r => r.fc) ? 'No available weather forecast reaches the 30% preparation threshold this week.' : 'Live forecasts are unavailable. Check the National Weather Service for updates.'
+    };
+  }
 
   function renderRec() {
-    const L = A.level(M), h = L.h && A.HN[L.h], r = h && M[h.k];
-    const T = { stay: 'Stay', prep: 'Prepare', evac: 'Evacuate' }[L.lv];
-    const head = L.lv === 'stay' ? 'No major risk in the next 7 days' : `${h.n} ${pct(r.pk)}% ${dayLong(r.pd)}`;
-    const o = L.order; orderKey = o ? o.title : '';
-    const sub = L.lv === 'evac' ? `<b>${esc(o.by)}: ${esc(o.title)}</b> (${esc(o.when)}). ${link(o.url, 'Read the official order')}` : `<b>${esc(head)}.</b> ` + (L.lv === 'prep' ? 'Get ready now so you can act fast. Argus shows Evacuate only when officials order it.' : 'Keep alerts on. Argus re-checks every hour.');
-    const why = L.lv === 'evac' ? 'An official order covers this address.' : L.lv === 'prep' ? 'Argus’s own forecast tops out here. Only an official order turns this into Evacuate.' : 'Nothing in the forecast reaches 30% here this week.';
-    $('#rec').innerHTML = `<div class="rec ${L.lv}"><div class="rec-l"><p class="lv">For the next 7 days</p><div class="rec-v"><h1 class="verdict">${T}</h1><span class="rec-m" aria-hidden="true">${A.mascot(L.lv, 72)}</span></div></div><div class="rec-r"><p class="rec-sub">${sub}</p><p class="rec-why">${why}</p></div></div>`;
-    renderOfficial(L);
+    const L = A.level(M), rec = recommendation(L);
+    const unavailable = A.S.id === 'week' && A.live.point === null;
+    const tone = unavailable && !L.h ? 'limited' : L.lv;
+    const source = rec.url ? link(rec.url, rec.source) : esc(rec.source);
+    $('#rec').innerHTML = `<div class="rec ${tone}">
+      <div class="rec-head"><div>
+        <p class="lv">${esc(rec.label)}</p>
+        <h1 class="verdict">${esc(rec.title)}</h1>
+        ${source ? `<p class="rec-source">${source}</p>` : ''}
+      </div><span class="rec-m" aria-hidden="true">${A.mascot(L.lv, 58)}</span></div>
+      ${rec.action && !L.order ? `<p class="rec-action">${esc(rec.action)}.</p>` : ''}
+      <div class="rec-links">
+        ${L.order ? link(rec.url, rec.action) : ''}
+        <button type="button" data-view="help">What to do</button>
+        <button type="button" data-view="week">7-day outlook</button>
+      </div>
+    </div>`;
+    $('#rec').querySelectorAll('button').forEach(b => b.onclick = () => A.view(b.dataset.view));
     $('#mas').innerHTML = A.mascot(L.lv, 50);
+    const alerts = A.S.id === 'week' ? activeAlerts() : [];
+    const featured = L.alert || (!L.order && !L.h ? alerts[0] : null);
+    const more = alerts.filter(a => a !== featured && !(L.order && a.url === L.order.url));
+    $('#official').innerHTML = more.length ? `<h2>Other local alerts</h2><ul class="off">${more.map(a => `<li>${link(a.url, a.event)} · ${esc(a.sender || 'NWS')}${esc(until(a))}</li>`).join('')}</ul>` : '';
     return L;
   }
-  /* Official sources: orders and alerts that cover this spot. Sits beside What people are saying (#people). */
-  function renderOfficial(L) {
-    const el = $('#official'); if (!el) return;
-    const S = A.S, items = [], H = A.HERE;
-    if (L.order) items.push(`<li class="off-o"><span class="when">${esc(L.order.when)}</span> <span class="src">${esc(L.order.by)}</span><b>${esc(L.order.title)}</b> ${link(L.order.url, 'Official order')}</li>`);
-    if (S.kind === 'replay') {
-      const nx = A.nextOrder(H.la, H.lo, A.T || 0);
-      if (!L.order && nx) items.push(`<li><span class="when">${esc(nx.when)}</span> <span class="src">${esc(nx.by)}</span>Not yet ordered at this time in the replay. ${link(nx.url, 'Order')}</li>`);
-      if (!L.order && !nx) items.push(`<li>No evacuation order covered this spot during the replay.</li>`);
-    } else {
-      const pts = (A.live && A.live.point) || [];
-      for (const a of pts.slice(0, 4)) if (!(L.order && L.order.url === a.url)) items.push(`<li><span class="when">${a.sent ? new Date(a.sent).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''}</span> <span class="src">${esc(a.sender || 'NWS')}</span><b>${esc(a.event)}</b> ${link(a.url, 'NWS alert')}</li>`);
-      if (!pts.length) items.push(`<li>${A.live && A.live.ok ? 'No active NWS alerts or evacuation orders for this spot.' : 'Couldn’t reach the National Weather Service just now. Argus will keep trying.'}</li>`);
-    }
-    el.innerHTML = `<h2>Official sources</h2><p class="lede">Orders and alerts from counties, the National Weather Service and USGS that cover this spot.</p><ul class="off">${items.join('')}</ul>`;
-  }
-  let orderKey = '';
   A.onTime = dayChanged => {
     if (!A.HERE || !M) return;
-    if (dayChanged) return renderAll();
-    const order = A.orderAt(A.HERE.la, A.HERE.lo, A.T);
-    if ((order ? order.title : '') !== orderKey) renderRec();
+    if (dayChanged) A.onDay(Math.floor(A.T));
+    if (A.S.id !== 'week') {
+      renderRec();
+      $('#help').innerHTML = helpTab();
+      chip();
+    }
   };
   function renderRisk() {
     const b = $('#risk');
@@ -112,7 +147,6 @@ window.A = window.A || {};
   }
   function riskTab() {
     const list = A.HZ.map(h => ({ h, r: M[h.k] })).sort((a, b) => b.r.pk - a.r.pk);
-    const weather = { fire: 'Fire weather', flood: 'Heavy rain', heat: 'Extreme heat', winter: 'Heavy snow or extreme cold', power: 'Strong wind' };
     const row = ({ h, r }) => {
       const source = r.fc ? (h.k === 'power' && r.fc.extra?.gust ? 'Wind forecasts' : r.fc.model) : A.S.kind === 'replay' ? 'Replay estimate' : 'Demo estimate';
       const o = OPEN === h.k;
@@ -128,7 +162,7 @@ window.A = window.A || {};
         ${w.facts.length ? `<h4>What happened</h4><ul class="rd">${w.facts.map(f => `<li><span class="when">${esc(f.d)}</span> ${esc(f.t)} · ${link(f.l.u, f.l.n)}</li>`).join('')}</ul>` : ''}
         <h4>Articles and official pages</h4><ul class="rd">${w.links.map(([n, u]) => `<li>${link(u, n)}</li>`).join('')}</ul></div></details></div>`;
       }
-      return `<div class="hz"><button data-hz="${h.k}" aria-expanded="${o}">${A.emblem(h.k, 26)}<span class="hn">${r.fc ? weather[h.k] : h.n}<small>${esc(source)} · ${r.pk === 0 ? '0% each day' : 'Peak ' + dayLong(r.pd)}</small></span><span class="hp" style="color:${rc(r.pk)}">${pct(r.pk)}%</span><span class="hb"><i style="width:${pct(r.pk)}%;background:${A.COL[h.k]}"></i><s style="left:30%"></s><s style="left:70%"></s></span></button>${det}</div>`;
+      return `<div class="hz"><button data-hz="${h.k}" aria-expanded="${o}">${A.emblem(h.k, 26)}<span class="hn">${hazardName(h.k)}<small>${esc(source)} · ${r.pk === 0 ? '0% each day' : 'Peak ' + dayLong(r.pd)}</small></span><span class="hp" style="color:${rc(r.pk)}">${pct(r.pk)}%</span><span class="hb"><i style="width:${pct(r.pk)}%;background:${A.COL[h.k]}"></i><s style="left:30%"></s><s style="left:70%"></s></span></button>${det}</div>`;
     };
     const top = list.filter(x => x.r.pk >= .12 || x.r.live || x.h.k === OPEN).slice(0, 3);
     if (!top.length) top.push(list[0]);
@@ -137,22 +171,12 @@ window.A = window.A || {};
       (rest.length ? `<details class="more"${rest.some(x => x.h.k === OPEN) ? ' open' : ''}><summary>Other risks (${rest.length})</summary><div class="in">${rest.map(row).join('')}</div></details>` : '');
   }
   function feedTab() {
-    const S = A.S, out = [];
-    if (S.kind === 'replay') out.push(`<p class="sm">What happened, in order, from ${new Set(S.facts.map(f => f.s)).size} sources. Every item links to its source.</p>`, ...S.facts.map(f => `<div class="fi"><span class="when">${esc(f.d)}</span> <span class="src">${esc(f.s)}</span>${A.emblem(f.k === 'roads' ? 'power' : f.k, 18)}<h3>${esc(f.t)}</h3><p>${esc(f.b)}</p><div class="lk">${link(f.l.u, 'Source: ' + f.l.n)}</div></div>`));
-    else {
-      const pts = A.live.point, qs = (A.live.quakes || []).filter(q => A.geo.dist(A.HERE.la, A.HERE.lo, q.la, q.lo) < 300).sort((a, b) => b.time - a.time).slice(0, 4);
-      if (A.live.ok) {
-        out.push(`<p class="sm">Live from the National Weather Service and USGS, checked ${A.live.at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}.</p>`);
-        if (pts && pts.length) out.push(...pts.map(a => `<div class="fi"><span class="tag live">live</span> <span class="when">${new Date(a.sent).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span> <span class="src">${esc(a.sender || 'NWS')}</span><h3>${esc(a.event)}</h3><p>${esc(a.headline || '')}</p>${a.ends ? `<div class="lk">Until ${new Date(a.ends).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</div>` : ''}</div>`));
-        else out.push(`<div class="fi"><span class="tag live">live</span> <span class="src">NWS</span><h3>No active weather alerts for this spot</h3><p>That’s accurate right now. Argus re-checks every few minutes.</p></div>`);
-        out.push(...qs.map(q => `<div class="fi"><span class="tag live">live</span> <span class="when">${new Date(q.time).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span> <span class="src">USGS</span><h3>M${q.mag.toFixed(1)} earthquake, ${esc(q.place)}</h3><div class="lk">${link(q.url, 'USGS event page')}</div></div>`));
-      } else out.push(`<p class="sm">Couldn’t reach the National Weather Service or USGS from here. Argus shows only real alerts, so nothing is listed until they load.</p>`);
-      const seen = new Set();
-      for (const h of A.HZ) { const r = M[h.k]; if (!r.ev || r.pk < .2 || seen.has(r.ev)) continue; seen.add(r.ev); const e = r.ev;
-        out.push(`<div class="fi"><span class="tag">sample</span> <span class="src">NWS</span>${A.emblem(e.k, 18)}<h3>${esc(e.n)}: ${esc(h.n.toLowerCase())} ${pct(r.pk)}% ${dayLong(r.pd)}</h3><p>${esc(trend(r))}</p></div>`);
-        for (const rd of e.roads || []) out.push(`<div class="fi"><span class="tag">sample</span> <span class="src">State DOT</span>${A.emblem('power', 18)}<h3>Roads: ${esc(rd)}</h3></div>`); }
+    if (A.S.kind === 'replay') {
+      return '<h2>Event timeline</h2>' + A.S.facts.map(f => `<div class="fi"><span class="when">${esc(f.d)} · ${link(f.l.u, f.s)}</span>${A.emblem(f.k === 'roads' ? 'power' : f.k, 18)}<h3>${esc(f.t)}</h3><p>${esc(f.b)}</p></div>`).join('');
     }
-    return out.join('');
+    const quakes = (A.live.quakes || []).filter(q => A.geo.dist(A.HERE.la, A.HERE.lo, q.la, q.lo) < 100).sort((a, b) => b.time - a.time);
+    if (!quakes.length) return '';
+    return `<details class="more"><summary>Earthquakes within 100 km this week (${quakes.length})</summary>${quakes.map(q => `<div class="fi"><span class="when">USGS · ${new Date(q.time).toLocaleDateString('en-US', {month: 'short', day: 'numeric'})}</span>${link(q.url, 'M' + q.mag.toFixed(1) + ' · ' + q.place)}</div>`).join('')}</details>`;
   }
   function helpTab() {
     const L = A.level(M), h = L.h && A.HN[L.h];
@@ -161,7 +185,7 @@ window.A = window.A || {};
     const roads = [...new Set(A.S.ev.filter(e => A.gain(e, A.HERE.la, A.HERE.lo, Math.min(6, Math.floor(A.T))) > .02 || A.geo.dist(A.HERE.la, A.HERE.lo, ...A.evAt(e, 0)) < 250).flatMap(e => e.roads || []))];
     return `<div class="sos"><div><b>911</b>Life-threatening emergency</div><div><b>211</b>Shelter, food and local help</div></div>
     ${L.order ? `<h4>${replay ? 'Order in this replay' : 'Official order'}</h4><p>${link(L.order.url, L.order.title)} · ${esc(L.order.by)}</p>` : ''}
-    ${h && !L.order ? `<h4>${esc(L.alert?.event || h.n)}</h4><ul class="act">${ACT[h.k].map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}
+    ${h && !L.order ? `<h4>${esc(L.alert?.event || hazardName(h.k))}</h4><ul class="act">${ACT[h.k].map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}
     ${roads.length && replay ? `<h4>Road closures during this event</h4><ul class="act">${roads.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
     <h4>Find local help</h4>
     ${[['Red Cross open shelters', 'https://www.redcross.org/get-help/disaster-relief-and-recovery-services/find-an-open-shelter.html'], ['211 local help', 'https://www.211.org'], ['State traffic and road conditions', 'https://www.fhwa.dot.gov/trafficinfo/'], ['NWS forecast for this spot', nws], ['Ready.gov plans and checklists', 'https://www.ready.gov'], ['FEMA disaster assistance', 'https://www.disasterassistance.gov'], ['AirNow air quality', 'https://www.airnow.gov']].map(([n, u]) => `<div class="hl">${link(u, n)}</div>`).join('')}`;
@@ -174,22 +198,23 @@ window.A = window.A || {};
     <h4>Where the numbers come from</h4>
     <p>Open-Meteo supplies Google WeatherNext 2 and ECMWF IFS forecasts. Open a forecast row to see the threshold and the number of runs that met it on the peak day.</p>
     <p>Demo estimates use a background model. Recent USGS earthquake reports can raise the shaking estimate. Replay estimates use historical scenarios. Neither type of estimate is an official forecast.</p>
-    <h4>Privacy</h4><p>Your address isn’t stored. ${A.live.ok ? 'It goes once to the OpenStreetMap geocoder to find the spot.' : 'In this preview it never leaves your device.'}</p></div>`;
+    <h4>Location privacy</h4><p>Argus sends searches to OpenStreetMap to find the location. It uses the location to request forecasts, alerts and local reports.</p></div>`;
   }
   function renderAll() {
     M = A.model(A.HERE.la, A.HERE.lo);
     const L = renderRec();
     if (!OPEN || M[OPEN].pk < .1) OPEN = L.h || null;
     A.drawPins();
-    $('#loc').innerHTML = `<b>${esc(A.HERE.label)}</b> <span>${A.HERE.la.toFixed(3)}, ${A.HERE.lo.toFixed(3)} · not stored</span>`;
+    $('#loc').innerHTML = `<b>${esc(A.HERE.label)}</b>${A.HERE.example ? '<span>Example location</span>' : ''}`;
+    chip();
     renderSections();
   }
   A.rerender = () => { if (A.HERE) renderAll(); };
   A.onDay = d => { document.querySelectorAll('.days [data-t]').forEach(x => x.classList.toggle('on', +x.dataset.t === d)); };
-  A.setPlace = async function (la, lo, label, k) {
+  A.setPlace = async function (la, lo, label, k, example = false) {
     A.playing = false;
     A.setT(0, false);
-    const place = { la, lo, label };
+    const place = { la, lo, label, example };
     A.HERE = place;
     OPEN = null;
     A.live.point = undefined;
@@ -241,14 +266,14 @@ window.A = window.A || {};
   let livePlace;
   function setScenario(id) {
     if (A.S.id === 'week') livePlace = A.HERE;
-    A.S = A.SC.find(s => s.id === id); renderSeg(); chip();
+    A.S = A.SC.find(s => s.id === id); renderSeg();
     $('#banner').hidden = !A.S.banner; $('#banner').innerHTML = A.S.banner ? `<span>${esc(A.S.banner)}</span> <button type="button" class="back">Back to today</button>` : '';
     if (A.S.banner) $('#banner .back').onclick = () => setScenario('week');
     A.T = 0; A.drawScenario(); A.drawLive(); A.drawTLDays();
     const replay = A.S.kind === 'replay';
     const c = replay || !livePlace ? findCity(A.S.start) : livePlace;
     q.value = c.label || A.S.start;
-    A.setPlace(c.la, c.lo, q.value, replay ? A.S.zoom * 4 : 32);
+    A.setPlace(c.la, c.lo, q.value, replay ? A.S.zoom * 4 : 32, c.example);
     if (replay && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       A.playing = true;
       A.drawTL();
@@ -257,10 +282,8 @@ window.A = window.A || {};
   }
   function chip() {
     const c = $('#chip');
-    if (A.S.kind === 'replay') c.innerHTML = '<span class="dot" style="background:#ffb21e"></span>Past disaster replay · real events, modeled percentages';
-    else if (A.live.ok) c.innerHTML = `<span class="dot" style="background:#2bd49a"></span>Live: ${(A.live.alerts || []).length} NWS alerts, ${(A.live.quakes || []).length} quakes this week`;
-    else if (A.live.ok === false) c.innerHTML = '<span class="dot" style="background:#ffb21e"></span>Live alerts unreachable right now';
-    else c.innerHTML = '<span class="dot"></span>Connecting to NWS and USGS…';
+    if (A.S.kind === 'replay') c.textContent = 'Replay · ' + dayDate(Math.floor(A.T)).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+    else if (A.S.id === 'week') c.textContent = A.live.point === undefined ? 'Checking alerts…' : A.live.point === null ? 'NWS alerts unavailable' : 'Alerts checked ' + A.live.checked.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
   }
   const play = $('#play');
   A.drawTLDays = () => {
@@ -323,7 +346,7 @@ window.A = window.A || {};
     if (!A.HERE) {
       const c = findCity(A.S.start);
       q.value = A.S.start;
-      A.setPlace(c.la, c.lo, A.S.start, 'stay');
+      A.setPlace(c.la, c.lo, A.S.start, 'stay', true);
     }
     A.fly(A.HERE.la, A.HERE.lo, 32, true);
     A.loadLive().then(() => {

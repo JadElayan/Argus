@@ -42,13 +42,13 @@
 
 <main id="main" class="main">
   <div class="banner" id="banner" hidden></div>
-  <div class="loc" id="loc"></div>
-  <div class="chip" id="chip"></div>
+  <p class="purpose">Check a US address for local alerts, the 7-day outlook and what to do.</p>
+  <div class="place"><div class="loc" id="loc"></div><div class="chip" id="chip"></div></div>
 
   <section class="view v-now" aria-label="Now">
-    <div id="rec"></div>
+    <div id="rec" aria-live="polite"></div>
     <div class="split">
-      <section class="col" aria-label="Official sources"><div id="official"></div><h3 class="sub-h">Alerts and news</h3><div id="feed"></div><div class="sigwrap"><h3 class="sub-h">Local news and official updates</h3><div id="signals"></div></div></section>
+      <section class="col" aria-label="Local updates"><div id="official"></div><div id="feed"></div><div class="sigwrap"><h2>Local news and updates</h2><div id="signals"></div></div></section>
       <section id="people" class="col" aria-label="What people are saying"></section>
     </div>
   </section>

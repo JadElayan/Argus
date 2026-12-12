@@ -99,12 +99,8 @@ window.A = window.A || {};
   function hop() { W.classList.remove('hop'); void W.offsetWidth; W.classList.add('hop'); setTimeout(() => W.classList.remove('hop'), 520); }
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function verdict() {
-    try {
-      const M = A.model(A.HERE.la, A.HERE.lo), L = A.level(M), T = { stay: 'Stay', prep: 'Prepare', evac: 'Evacuate' }[L.lv];
-      if (L.order) return `<b>${T}.</b> ${esc(L.order.by)} ordered it.`;
-      if (!L.h) return `<b>${T}.</b> Nothing major in the next 7 days here.`;
-      const r = M[L.h]; return `<b>${T}.</b> ${esc(A.HN[L.h].n)} peaks at ${Math.round(r.pk * 100)}%.`;
-    } catch (e) { return 'Pick a spot and I’ll check it.'; }
+    const rec = document.querySelector('#rec .rec');
+    return rec ? `<b>${esc(rec.querySelector('.lv').textContent)}.</b> ${esc(rec.querySelector('.verdict').textContent)}` : 'Pick a spot and I’ll check it.';
   }
   /* "At work": walk over, check sources one by one, then report. */
   async function work() {
