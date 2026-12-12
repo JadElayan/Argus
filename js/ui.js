@@ -196,6 +196,7 @@ window.A = window.A || {};
     $('#loc').innerHTML = `<b>${esc(A.HERE.label)}</b> <span>${A.HERE.la.toFixed(3)}, ${A.HERE.lo.toFixed(3)} · not stored</span>`;
     renderTabs(); renderTab();
   }
+  A.rerender = () => { if (A.HERE) renderAll(); };
   A.onDay = d => { document.querySelectorAll('.days [data-t]').forEach(x => x.classList.toggle('on', +x.dataset.t === d)); };
   A.setPlace = async function (la, lo, label, k) {
     A.HERE = { la, lo, label }; OPEN = null; renderAll(); A.fly(la, lo, k || (innerWidth > 760 ? (A.S.zoom || 5) : Math.max(2, (A.S.zoom || 5) * .65)));
