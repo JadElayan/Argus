@@ -1,0 +1,105 @@
+/* Argus scenarios. Owner: Data track.
+   Event fields: n name, t short tag, k main hazard, c [lat,lon] or tr (track, one point per day),
+   r radius km (number or per-day array), p 7-day intensity profile, hz hazard weights,
+   m extra marker points [[lat,lon,label]], roads closures, dest safe destinations.
+   Replay facts (feed) are real, from public reports; scores are modeled. */
+window.A = window.A || {};
+(function () {
+  const W = (u, n) => ({ u, n });
+  const WIKI = s => W('https://en.wikipedia.org/wiki/' + s, 'Wikipedia');
+  const today = new Date(); today.setHours(12, 0, 0, 0);
+
+  A.SC = [
+    {
+      id: 'week', n: 'This week', kind: 'sim', d0: today, m: today.getMonth(), start: 'Irvine, CA', zoom: 5,
+      banner: null,
+      ev: [
+        { n: 'Santa Ana wind event', t: 'Santa Ana winds', k: 'fire', c: [33.95, -117.55], r: 150, p: [.55, 1, .9, .45, .15, .05, .03], hz: { fire: .93, smoke: .7, power: .68 },
+          roads: ['SR-74 Ortega Hwy: high-wind restrictions', 'SR-241 toll road: possible closure if fire starts'], dest: 'toward the coast, away from canyons and foothills' },
+        { n: 'Atmospheric river', t: 'Atmospheric river', k: 'flood', c: [46.6, -123.1], r: 250, p: [.1, .4, .95, 1, .6, .2, .1], hz: { flood: .86, power: .5 },
+          roads: ['US-101 coastal stretches: flooding likely', 'I-5 near Chehalis: watch for closures'], dest: 'to higher ground, away from rivers' },
+        { n: 'Sierra snowstorm', t: 'Sierra snow', k: 'winter', c: [39.0, -120.2], r: 140, p: [.2, .6, 1, .8, .3, .1, .05], hz: { winter: .9, power: .4 },
+          roads: ['I-80 Donner Pass: chain controls', 'US-50 Echo Summit: closures likely'], dest: 'to lower elevations' },
+        { n: "Nor'easter", t: "Nor'easter", k: 'winter', c: [41.6, -70.8], r: 330, p: [.05, .2, .8, 1, .5, .15, .05], hz: { winter: .82, flood: .5, power: .62 },
+          roads: ['I-95 Boston to Providence: slow, possible closures', 'Coastal roads on Cape Cod: flooding at high tide'], dest: 'inland, away from the shoreline' },
+        { n: 'Lake-effect snow band', t: 'Lake-effect snow', k: 'winter', c: [42.75, -78.6], r: 130, p: [1, .9, .5, .2, .1, .05, .05], hz: { winter: .9, power: .35 },
+          roads: ['I-90 Thruway south of Buffalo: travel ban possible'], dest: 'north of the snow band' },
+        { n: 'Severe storm system', t: 'Severe storms', k: 'severe', c: [32.6, -90.6], r: 290, p: [.05, .1, .5, 1, .4, .1, .05], hz: { severe: .76, flood: .42, power: .45 },
+          roads: ['I-20 Jackson to Vicksburg: storm debris possible'], dest: 'to a sturdy building, lowest floor' },
+        { n: 'King tide coastal flooding', t: 'King tides', k: 'flood', c: [25.85, -80.15], r: 80, p: [.4, .8, .7, .3, .1, .05, .05], hz: { flood: .55 },
+          roads: ['Miami Beach: Alton Rd and low streets flood at high tide'], dest: 'to streets away from the bay' },
+        { n: 'Arctic blast', t: 'Arctic cold', k: 'winter', c: [46.5, -97.5], r: 380, p: [.2, .5, .9, 1, .8, .4, .2], hz: { winter: .6, power: .3 },
+          roads: ['I-94 Fargo area: blowing snow'], dest: 'indoors, somewhere heated' },
+        { n: 'Alaska coastal storm', t: 'Coastal storm', k: 'winter', c: [60.8, -150.5], r: 260, p: [.3, .8, 1, .6, .2, .1, .05], hz: { winter: .72, power: .4 },
+          roads: ['Seward Hwy: avalanche control closures'], dest: 'indoors' },
+        { n: 'High surf', t: 'High surf', k: 'flood', c: [21.6, -158.1], r: 90, p: [.3, .7, 1, .7, .3, .1, .05], hz: { flood: .45 },
+          roads: ['Kamehameha Hwy, North Shore: overwash possible'], dest: 'away from the shoreline' }
+      ],
+      facts: null
+    },
+    {
+      id: 'airport', n: 'Airport Fire 2024', kind: 'replay', d0: new Date(2024, 8, 8, 12), m: 8, start: 'Rancho Santa Margarita, CA', zoom: 8,
+      banner: 'Replay of real events, Sept 8 to 14, 2024. Facts and links are real; risk scores are modeled.',
+      ev: [
+        { n: 'Airport Fire', t: 'Airport Fire', k: 'fire', c: [33.67, -117.52], r: 32, p: [.35, .97, 1, .92, .6, .4, .3], hz: { fire: .97, smoke: .85, power: .55 },
+          m: [[33.705, -117.57, 'Ignition, Trabuco Canyon']],
+          roads: ['SR-74 Ortega Hwy closed between San Juan Capistrano and Lake Elsinore', 'Trabuco Canyon Rd and Live Oak Canyon Rd closed', 'Santiago Canyon Rd: closures at times'],
+          dest: 'west toward Mission Viejo and the coast' },
+        { n: 'Bridge Fire', t: 'Bridge Fire', k: 'fire', c: [34.3, -117.68], r: 30, p: [.9, 1, 1, .9, .6, .4, .3], hz: { fire: .9, smoke: .8 }, roads: ['SR-2 Angeles Crest Hwy closed', 'Wrightwood area roads closed'], dest: 'south toward the valley' },
+        { n: 'Line Fire', t: 'Line Fire', k: 'fire', c: [34.17, -117.12], r: 28, p: [1, 1, .9, .8, .6, .4, .3], hz: { fire: .88, smoke: .8 }, roads: ['SR-330 and SR-38 closed into the mountains'], dest: 'south toward Redlands' },
+        { n: 'Wildfire smoke over the Inland Empire and OC', t: 'Smoke plume', k: 'smoke', quiet: 1, c: [33.85, -117.45], r: 110, p: [.5, .8, 1, .9, .6, .4, .3], hz: { smoke: .78 } },
+        { n: 'September heat wave', t: 'Heat wave', k: 'heat', quiet: 1, c: [34.0, -117.3], r: 240, p: [1, .9, .7, .35, .2, .1, .1], hz: { heat: .9, power: .35 } }
+      ],
+      facts: [
+        { d: 'Sep 5-10', s: 'NWS San Diego', t: 'Excessive heat warnings across inland Southern California', b: 'A long September heat wave dries out brush across the region.', l: W('https://www.weather.gov/sgx/', 'NWS San Diego'), k: 'heat' },
+        { d: 'Sep 8', s: 'Angeles National Forest', t: 'Bridge Fire starts, later spreads into Wrightwood', b: 'One of three large fires burning around the LA basin at once.', l: WIKI('Bridge_Fire'), k: 'fire' },
+        { d: 'Sep 9, afternoon', s: 'Orange County Fire Authority', t: 'Airport Fire starts in Trabuco Canyon', b: 'The fire grows fast in steep, dry terrain in the Cleveland National Forest.', l: WIKI('Airport_Fire'), k: 'fire' },
+        { d: 'Sep 9', s: 'OC Sheriff', t: 'Evacuation orders for Trabuco Canyon communities', b: 'Orders and warnings expand as the fire moves toward Riverside County.', l: WIKI('Airport_Fire'), k: 'fire' },
+        { d: 'Sep 9', s: 'Caltrans', t: 'Ortega Highway (SR-74) closed', b: 'The main route between south OC and Lake Elsinore shuts down.', l: W('https://quickmap.dot.ca.gov', 'Caltrans QuickMap'), k: 'roads' },
+        { d: 'Sep 10', s: 'Riverside County', t: 'Fire crosses into Riverside County; evacuations near Lake Elsinore and El Cariso', b: 'The Airport Fire passes 20,000 acres.', l: WIKI('Airport_Fire'), k: 'fire' },
+        { d: 'Sep 10', s: 'OC Public Works', t: 'County says its crew’s equipment likely sparked the fire', b: 'Workers moving boulders near Trabuco Creek Road.', l: WIKI('Airport_Fire'), k: 'fire' },
+        { d: 'Sep 10-11', s: 'South Coast AQMD', t: 'Smoke advisory across Orange and Riverside counties', b: 'Unhealthy air downwind of the fires; ash falls across south OC.', l: W('https://www.aqmd.gov', 'South Coast AQMD'), k: 'smoke' },
+        { d: 'Sep 11', s: 'NWS San Diego', t: 'Cooler, more humid air helps crews', b: 'Containment begins to grow. Final size about 23,500 acres, about 160 structures destroyed.', l: WIKI('Airport_Fire'), k: 'fire' }
+      ]
+    },
+    {
+      id: 'milton', n: 'Milton 2024', kind: 'replay', d0: new Date(2024, 9, 6, 12), m: 9, start: 'Tampa, FL', zoom: 2.6,
+      banner: 'Replay of real events, Oct 6 to 12, 2024. Track is approximate from NHC advisories; risk scores are modeled.',
+      ev: [
+        { n: 'Hurricane Milton', t: 'Milton', k: 'storm', tr: [[22.5, -93.8], [21.9, -90.6], [23.2, -87.3], [26.6, -83.5], [28.9, -78.6], [30.2, -73.5], [31.5, -68]], r: [210, 220, 230, 250, 240, 220, 200],
+          p: [.75, 1, .95, .9, .6, .4, .3], hz: { storm: .98, flood: .88, power: .92, severe: .55 },
+          m: [[27.2, -82.5, 'Landfall, Siesta Key']],
+          roads: ['Sunshine Skyway Bridge (I-275) closed', 'Howard Frankland and Gandy bridges closed', 'I-75 and I-4 eastbound jammed with evacuees'],
+          dest: 'inland and north, away from the coast and the storm’s right side' }
+      ],
+      facts: [
+        { d: 'Oct 5', s: 'National Hurricane Center', t: 'Milton forms in the southwest Gulf of Mexico', b: 'Forecasts point it toward Florida’s west coast.', l: W('https://www.nhc.noaa.gov/data/tcr/AL142024_Milton.pdf', 'NHC report'), k: 'storm' },
+        { d: 'Oct 7', s: 'National Hurricane Center', t: 'Milton explodes to Category 5 with 180 mph winds', b: 'One of the fastest intensifications on record in the Gulf.', l: WIKI('Hurricane_Milton'), k: 'storm' },
+        { d: 'Oct 8', s: 'Florida counties', t: 'Mandatory evacuations across Tampa Bay coastal zones', b: 'Millions are told to leave low-lying areas.', l: WIKI('Hurricane_Milton'), k: 'storm' },
+        { d: 'Oct 9', s: 'Florida Highway Patrol', t: 'Tampa Bay bridges close as winds rise', b: 'Sunshine Skyway and other bridges shut before landfall.', l: WIKI('Hurricane_Milton'), k: 'roads' },
+        { d: 'Oct 9', s: 'NWS', t: 'Tornado outbreak across South and Central Florida', b: 'Dozens of tornadoes ahead of the storm, a record for Florida.', l: WIKI('Hurricane_Milton'), k: 'severe' },
+        { d: 'Oct 9, ~8:30 PM', s: 'National Hurricane Center', t: 'Landfall near Siesta Key as a Category 3', b: 'Sustained winds near 120 mph.', l: W('https://www.nhc.noaa.gov/data/tcr/AL142024_Milton.pdf', 'NHC report'), k: 'storm' },
+        { d: 'Oct 10', s: 'NWS Tampa Bay', t: 'Extreme rain in St. Petersburg', b: 'Around 18 inches, a once-in-a-thousand-years total for the area.', l: WIKI('Hurricane_Milton'), k: 'flood' },
+        { d: 'Oct 10', s: 'Florida utilities', t: 'More than 3 million customers without power', b: 'Outages stretch across the peninsula.', l: WIKI('Hurricane_Milton'), k: 'power' }
+      ]
+    },
+    {
+      id: 'ridge', n: 'Ridgecrest 2019', kind: 'replay', d0: new Date(2019, 6, 4, 12), m: 6, start: 'Ridgecrest, CA', zoom: 6,
+      banner: 'Replay of real events, July 4 to 10, 2019. Earthquakes can’t be predicted; Argus shows aftershock risk, which USGS does forecast.',
+      ev: [
+        { n: 'Ridgecrest earthquake sequence', t: 'M7.1 Ridgecrest', k: 'quake', c: [35.77, -117.6], r: 70, p: [.95, 1, .75, .55, .45, .38, .32], hz: { quake: .97, power: .55, fire: .2 },
+          m: [[35.705, -117.504, 'M6.4, Jul 4']],
+          roads: ['SR-178 near Trona: cracked pavement, closed', 'Local roads in Ridgecrest: inspections'], dest: 'open ground, away from damaged buildings' }
+      ],
+      facts: [
+        { d: 'Jul 4, 10:33 AM', s: 'USGS', t: 'M6.4 earthquake near Ridgecrest', b: 'Felt across Southern California and Las Vegas.', l: WIKI('2019_Ridgecrest_earthquakes'), k: 'quake' },
+        { d: 'Jul 4', s: 'USGS', t: 'Aftershock forecast issued', b: 'USGS warns of a small chance of an even larger quake in the coming days.', l: W('https://earthquake.usgs.gov/earthquakes/eventpage/ci38457511', 'USGS event page'), k: 'quake' },
+        { d: 'Jul 5, 8:19 PM', s: 'USGS', t: 'M7.1 mainshock, the largest in Southern California in 20 years', b: 'The M6.4 turns out to have been a foreshock.', l: W('https://earthquake.usgs.gov/earthquakes/eventpage/ci38457511', 'USGS event page'), k: 'quake' },
+        { d: 'Jul 5-6', s: 'Kern County Fire', t: 'Fires and gas leaks in Ridgecrest and Trona', b: 'Several structure fires after the M7.1.', l: WIKI('2019_Ridgecrest_earthquakes'), k: 'fire' },
+        { d: 'Jul 6', s: 'Caltrans', t: 'SR-178 closed near Trona after the road cracked', b: 'Crews inspect roads and bridges across the region.', l: W('https://quickmap.dot.ca.gov', 'Caltrans QuickMap'), k: 'roads' },
+        { d: 'Jul 6', s: 'US Navy', t: 'Naval Air Weapons Station China Lake heavily damaged', b: 'The base is declared not mission capable.', l: WIKI('2019_Ridgecrest_earthquakes'), k: 'quake' },
+        { d: 'Jul 4-10', s: 'USGS', t: 'Thousands of aftershocks over the week', b: 'Odds of a strong aftershock fall day by day, as forecast.', l: WIKI('2019_Ridgecrest_earthquakes'), k: 'quake' }
+      ]
+    }
+  ];
+})();
