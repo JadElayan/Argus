@@ -13,7 +13,7 @@
 window.A = window.A || {};
 (function () {
   const BASE = 'https://ensemble-api.open-meteo.com/v1/ensemble';
-  const U = '&forecast_days=7&timezone=auto&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch';
+  const U = '&forecast_days=10&timezone=auto&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch';
   A.SRC = A.SRC || {};
   A.SRC.wn2 = ['Google WeatherNext 2 ensemble (via Open-Meteo)', 'https://open-meteo.com/en/docs/google-weathernext-api'];
   A.SRC.ifs = ['ECMWF IFS ensemble (via Open-Meteo)', 'https://open-meteo.com/en/docs/ensemble-api'];
@@ -26,7 +26,7 @@ window.A = window.A || {};
   }
   /* Split Open-Meteo hourly data into members: { days: ['2026-12-12', ...], m: [ { var: [[hourly values day 0], ...] } ] } */
   function members(j, vars) {
-    const h = j.hourly, days = [...new Set(h.time.map(t => t.slice(0, 10)))].slice(0, 7);
+    const h = j.hourly, days = [...new Set(h.time.map(t => t.slice(0, 10)))].slice(0, 10);
     const idx = days.map(d => h.time.map((t, i) => t.startsWith(d) ? i : -1).filter(i => i >= 0));
     const keys = Object.keys(h).filter(k => k.startsWith(vars[0]) && (k === vars[0] || /_member\d+$/.test(k))).map(k => k.slice(vars[0].length));
     return { days, m: keys.map(suf => Object.fromEntries(vars.map(v => [v, idx.map(ix => ix.map(i => (h[v + suf] || [])[i]).filter(x => x != null))]))) };

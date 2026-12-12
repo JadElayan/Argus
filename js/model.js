@@ -78,6 +78,13 @@ window.A = window.A || {};
         const j = (hash(la + t, lo + h.k.length) - .5) * .02;
         days.push(Math.max(.005, Math.min(.97, 1 - (1 - b) * q + j)));
       }
+      /* Prediction demo: odds come only from what the forecast runs showed on that day (no hindsight). */
+      const ens = S.asOf && A.storm ? S.ev.find(x => x.ens) : null;
+      if (ens && ['storm', 'power', 'flood', 'severe'].includes(h.k)) {
+        const now = Math.floor(A.T || 0), R = A.storm.asOf(ens, now, la, lo);
+        for (let t = 0; t < 7; t++) days[t] = (t < now ? A.storm.asOf(ens, t, la, lo) : R)[h.k][t];
+        topc = Math.max(...days); top = ens;
+      }
       /* Live view: real forecast odds from Google WeatherNext 2 (js/forecast.js) replace the background model for these hazards. */
       const fc = A.fcFor ? A.fcFor(la, lo, h.k) : null;
       if (fc) for (let t = 0; t < 7; t++) days[t] = fc.p[t] != null ? fc.p[t] : days[t];

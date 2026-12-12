@@ -141,7 +141,7 @@ window.A = window.A || {};
   }
   function feedTab() {
     const S = A.S, out = [];
-    if (S.kind === 'replay') out.push(`<p class="sm">What happened, in order, from ${new Set(S.facts.map(f => f.s)).size} sources. Every item links to its source.</p>`, ...S.facts.map(f => `<div class="fi"><span class="when">${esc(f.d)}</span> <span class="src">${esc(f.s)}</span>${A.emblem(f.k === 'roads' ? 'power' : f.k, 18)}<h3>${esc(f.t)}</h3><p>${esc(f.b)}</p><div class="lk">${link(f.l.u, 'Source: ' + f.l.n)}</div></div>`));
+    if (S.kind === 'replay') out.push(S.sim ? '<p class="sm">A simulated storm, day by day. Links explain how real hurricane forecasts work.</p>' : `<p class="sm">What happened, in order, from ${new Set(S.facts.map(f => f.s)).size} sources. Every item links to its source.</p>`, ...S.facts.map(f => `<div class="fi"><span class="when">${esc(f.d)}</span> <span class="src">${esc(f.s)}</span>${A.emblem(f.k === 'roads' ? 'power' : f.k, 18)}<h3>${esc(f.t)}</h3><p>${esc(f.b)}</p><div class="lk">${link(f.l.u, 'Source: ' + f.l.n)}</div></div>`));
     else {
       const pts = A.live.point, qs = (A.live.quakes || []).filter(q => A.geo.dist(A.HERE.la, A.HERE.lo, q.la, q.lo) < 300).sort((a, b) => b.time - a.time).slice(0, 4);
       if (A.live.ok) {
@@ -233,11 +233,12 @@ window.A = window.A || {};
 
   /* ---------- scenarios, chip, timeline ---------- */
   function renderSeg() {
-    const what = { week: 'Live alerts for today', airport: 'Wildfire, Orange County, Sept 2024', milton: 'Hurricane, Florida, Oct 2024', ridge: 'Earthquakes, Kern County, July 2019' };
+    const what = { predict: 'Simulated hurricane: watch Argus forecast it', week: 'Live alerts for today', airport: 'Wildfire, Orange County, Sept 2024', milton: 'Hurricane, Florida, Oct 2024', ridge: 'Earthquakes, Kern County, July 2019' };
     $('#seg').innerHTML = A.SC.map(s => `<button aria-pressed="${s === A.S}" data-s="${s.id}"><b>${s.kind === 'replay' ? esc(s.n) : 'Today'}</b><span>${esc(what[s.id] || '')}</span></button>`).join('');
     const pm = $('#pastm'), ps = $('#pasts');
     $('#seg').querySelectorAll('button').forEach(b => b.onclick = () => { if (pm) pm.open = false; setScenario(b.dataset.s); });
-    if (ps) ps.textContent = A.S.kind === 'replay' ? 'Replay: ' + A.S.n : 'Past disasters';
+    if (ps) ps.textContent = A.S.sim ? 'Demo: ' + A.S.n : A.S.kind === 'replay' ? 'Replay: ' + A.S.n : 'Past disasters';
+    const pe = $('#people'); if (pe) pe.hidden = !!A.S.sim;
     if (pm) pm.classList.toggle('on', A.S.kind === 'replay');
   }
   function setScenario(id) {
@@ -247,10 +248,12 @@ window.A = window.A || {};
     A.T = 0; A.drawScenario(); A.drawLive(); A.drawTLDays();
     const c = findCity(A.S.start); q.value = A.S.start; A.setPlace(c.la, c.lo, A.S.start, A.S.kind === 'replay' ? A.S.zoom * 4 : 'stay'); if (A.S.kind !== 'replay') A.zoomUS();
     if (A.S.id === 'milton') A.fly(26.5, -86, innerWidth > 760 ? 2.6 : 2);
+    if (A.S.id === 'predict') { A.playing = false; A.fly(26, -91, innerWidth > 760 ? 2.4 : 1.8); }
   }
   function chip() {
     const c = $('#chip');
-    if (A.S.kind === 'replay') c.innerHTML = '<span class="dot" style="background:#ffb21e"></span>Past disaster replay · real events, modeled percentages';
+    if (A.S.sim) c.innerHTML = '<span class="dot" style="background:#7a5cff"></span>Simulated storm · not real · odds from simulated forecast runs';
+    else if (A.S.kind === 'replay') c.innerHTML = '<span class="dot" style="background:#ffb21e"></span>Past disaster replay · real events, modeled percentages';
     else if (A.live.ok) c.innerHTML = `<span class="dot" style="background:#2bd49a"></span>Live: ${(A.live.alerts || []).length} NWS alerts, ${(A.live.quakes || []).length} quakes this week`;
     else if (A.live.ok === false) c.innerHTML = '<span class="dot" style="background:#ffb21e"></span>Live alerts unreachable right now';
     else c.innerHTML = '<span class="dot"></span>Connecting to NWS and USGS…';
