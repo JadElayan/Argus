@@ -201,11 +201,11 @@ window.A = window.A || {};
   A.rerender = () => { if (A.HERE) renderAll(); };
   A.onDay = d => { document.querySelectorAll('.days [data-t]').forEach(x => x.classList.toggle('on', +x.dataset.t === d)); };
   A.setPlace = async function (la, lo, label, k) {
-    A.HERE = { la, lo, label }; OPEN = null; renderAll(); A.fly(la, lo, k || (innerWidth > 760 ? (A.S.zoom || 5) : Math.max(2, (A.S.zoom || 5) * .65)));
+    A.HERE = { la, lo, label }; OPEN = null; renderAll(); if (k !== 'stay') A.fly(la, lo, k || 32);
     document.dispatchEvent(new CustomEvent('argus:place', { detail: { la, lo, label, scenario: A.S && A.S.id } }));
     if (A.S.id === 'week' && A.live.ok !== false) { await A.pointAlerts(la, lo); if (A.HERE.la === la && A.HERE.lo === lo) renderAll(); }
   };
-  A.onPick = (la, lo, label, isEv) => { const n = nearest(la, lo); A.setPlace(la, lo, label ? label + ' area' : (n.d < 25 ? 'Near ' : '') + (n.d < 60 ? n.c.n + ', ' + n.c.s : 'Map point'), isEv ? 6 : Math.max(3, 5)); };
+  A.onPick = (la, lo, label, isEv) => { const n = nearest(la, lo); A.setPlace(la, lo, label ? label + ' area' : (n.d < 25 ? 'Near ' : '') + (n.d < 60 ? n.c.n + ', ' + n.c.s : 'Map point'), 'stay'); };
   let tt; A.toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2800); };
 
   /* ---------- search ---------- */
@@ -235,16 +235,17 @@ window.A = window.A || {};
   function renderSeg() {
     const what = { week: 'Live alerts for today', airport: 'Wildfire, Orange County, Sept 2024', milton: 'Hurricane, Florida, Oct 2024', ridge: 'Earthquakes, Kern County, July 2019' };
     $('#seg').innerHTML = A.SC.map(s => `<button aria-pressed="${s === A.S}" data-s="${s.id}"><b>${s.kind === 'replay' ? esc(s.n) : 'Today'}</b><span>${esc(what[s.id] || '')}</span></button>`).join('');
-    $('#seg').querySelectorAll('button').forEach(b => b.onclick = () => { $('#pastm').open = false; setScenario(b.dataset.s); });
-    $('#pasts').textContent = A.S.kind === 'replay' ? 'Replay: ' + A.S.n : 'Past disasters';
-    $('#pastm').classList.toggle('on', A.S.kind === 'replay');
+    const pm = $('#pastm'), ps = $('#pasts');
+    $('#seg').querySelectorAll('button').forEach(b => b.onclick = () => { if (pm) pm.open = false; setScenario(b.dataset.s); });
+    if (ps) ps.textContent = A.S.kind === 'replay' ? 'Replay: ' + A.S.n : 'Past disasters';
+    if (pm) pm.classList.toggle('on', A.S.kind === 'replay');
   }
   function setScenario(id) {
     A.S = A.SC.find(s => s.id === id); renderSeg(); chip();
     $('#banner').hidden = !A.S.banner; $('#banner').innerHTML = A.S.banner ? `<span>${esc(A.S.banner)}</span> <button type="button" class="back">Back to today</button>` : '';
     if (A.S.banner) $('#banner .back').onclick = () => setScenario('week');
     A.T = 0; A.drawScenario(); A.drawLive(); A.drawTLDays();
-    const c = findCity(A.S.start); q.value = A.S.start; A.setPlace(c.la, c.lo, A.S.start);
+    const c = findCity(A.S.start); q.value = A.S.start; A.setPlace(c.la, c.lo, A.S.start, A.S.kind === 'replay' ? A.S.zoom * 4 : 'stay'); if (A.S.kind !== 'replay') A.zoomUS();
     if (A.S.id === 'milton') A.fly(26.5, -86, innerWidth > 760 ? 2.6 : 2);
   }
   function chip() {
@@ -257,6 +258,17 @@ window.A = window.A || {};
   A.drawTLDays = () => { $('#tld').innerHTML = [...Array(7)].map((_, t) => `<button data-t="${t}">${A.dayShort(t)}</button>`).join(''); $('#tld').querySelectorAll('button').forEach(b => b.onclick = () => { A.playing = false; $('#play').textContent = 'Play'; $('#play').setAttribute('aria-label', 'Play'); A.setT(+b.dataset.t); }); A.drawTL(); };
   A.drawTL = () => { A.onTime && A.onTime(); const d = Math.floor(A.T); $('#tlf').style.width = (A.T / 7 * 100) + '%'; document.querySelectorAll('#tld button').forEach(b => b.classList.toggle('on', +b.dataset.t === d)); };
   $('#play').onclick = () => { A.playing = !A.playing; $('#play').textContent = A.playing ? 'Pause' : 'Play'; $('#play').setAttribute('aria-label', A.playing ? 'Pause' : 'Play'); };
+  if ($('#leg')) $('#leg').innerHTML = '<b>Impact</b>' + A.legend();
+  if ($('#zme')) $('#zme').onclick = () => {
+    if (!navigator.geolocation) return A.toast('This browser can’t share a location. Type an address instead.');
+    A.toast('Asking for your location…');
+    navigator.geolocation.getCurrentPosition(p => {
+      const la = p.coords.latitude, lo = p.coords.longitude;
+      if (!A.inUS(la, lo)) return A.toast('That location is outside the US. Argus covers the United States only.');
+      const n = nearest(la, lo), label = n.d < 40 ? n.c.n + ', ' + n.c.s : 'Map point';
+      q.value = label === 'Map point' ? 'Your location' : label; A.setPlace(la, lo, label, 128);
+    }, () => A.toast('Location not shared. Type an address instead.'), { timeout: 10000, maximumAge: 600000 });
+  };
   $('#zin').onclick = () => A.zoomBy(1.6); $('#zout').onclick = () => A.zoomBy(1 / 1.6); $('#zus').onclick = () => A.zoomUS();
 
   /* ---------- views: one section at a time in the middle column ---------- */
@@ -278,7 +290,7 @@ window.A = window.A || {};
   if (!A.playing) $('#play').textContent = 'Play';
   fetch('data/geo.json').then(r => r.json()).then(geo => {
     A.mapInit(geo);
-    const c = findCity(A.S.start); q.value = A.S.start; A.setPlace(c.la, c.lo, A.S.start);
+    const c = findCity(A.S.start); q.value = A.S.start; A.setPlace(c.la, c.lo, A.S.start, 'stay'); /* start on the whole US */
     A.loadLive().then(ok => { chip(); A.drawLive(); if (ok && A.HERE && A.S.id === 'week') { A.pointAlerts(A.HERE.la, A.HERE.lo).then(() => renderAll()); } });
   });
 })();

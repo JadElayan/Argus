@@ -100,6 +100,7 @@ window.A = window.A || {};
     if (!S._orders) S._orders = S.orders.map(o => ({ t: o.t instanceof Date ? (o.t - S.d0) / 864e5 : o.t, when: o.when || (o.t instanceof Date ? fmtWhen(o.t) : ''), by: o.by || o.s, title: o.title || ('Evacuation order: ' + o.area), url: o.url || (o.l && o.l.u), c: o.c, r: o.r, end: o.end, hz: o.hz || (A.SC && A.SC.length && S.ev[0] && S.ev[0].k) }));
     return S._orders;
   }
+  A.ordersOf = () => ordersOf(A.S);
   A.orderAt = function (la, lo, t) {
     const S = A.S;
     if (S.id === 'week') {
