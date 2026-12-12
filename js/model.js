@@ -78,6 +78,9 @@ window.A = window.A || {};
         const j = (hash(la + t, lo + h.k.length) - .5) * .02;
         days.push(Math.max(.005, Math.min(.97, 1 - (1 - b) * q + j)));
       }
+      /* Live view: real forecast odds from Google WeatherNext 2 (js/forecast.js) replace the background model for these hazards. */
+      const fc = A.fcFor ? A.fcFor(la, lo, h.k) : null;
+      if (fc) for (let t = 0; t < 7; t++) days[t] = fc.p[t] != null ? fc.p[t] : days[t];
       for (const a of pts) if (A.alertHz(a.event) === h.k) { const f = sevFloor(a.event); live = a; for (let t = 0; t < 3; t++) days[t] = Math.max(days[t], f * (1 - t * .15)); topc = Math.max(topc, f); }
       if (h.k === 'quake' && S.id === 'week' && A.live && A.live.quakes) {
         const near = A.live.quakes.filter(q => dist(la, lo, q.la, q.lo) < 100);
@@ -85,7 +88,7 @@ window.A = window.A || {};
         if (big) for (let t = 0; t < 7; t++) days[t] = Math.max(days[t], .12 / (1 + t));
       }
       const pk = Math.max(...days), pd = days.indexOf(pk);
-      out[h.k] = { days, pk, pd, b, ev: topc > .04 ? top : null, i: topc, live };
+      out[h.k] = { days, pk, pd, b, ev: topc > .04 ? top : null, i: fc ? Math.max(topc, pk) : topc, live, fc };
     }
     return out;
   };
@@ -124,7 +127,8 @@ window.A = window.A || {};
     return { lv, h, order: o };
   };
 
-  A.agree = r => { const sp = .04 + .12 * (1 - r.i) * (r.pk > .2 ? 1 : .3); return { n: Math.max(2, Math.min(5, Math.round(5 - sp * 14))), lo: Math.max(0, Math.round((r.pk - sp) * 100)), hi: Math.min(99, Math.round((r.pk + sp * .8) * 100)) }; };
+  A.agree = r => {
+    if (r.fc) { const f = r.fc; return { fc: true, model: f.model, n: f.n, of: f.of, lo: Math.round(Math.max(0, f.p[f.pd] - 1.96 * Math.sqrt(f.p[f.pd] * (1 - f.p[f.pd]) / f.of)) * 100), hi: Math.round(Math.min(1, f.p[f.pd] + 1.96 * Math.sqrt(f.p[f.pd] * (1 - f.p[f.pd]) / f.of)) * 100) }; } const sp = .04 + .12 * (1 - r.i) * (r.pk > .2 ? 1 : .3); return { n: Math.max(2, Math.min(5, Math.round(5 - sp * 14))), lo: Math.max(0, Math.round((r.pk - sp) * 100)), hi: Math.min(99, Math.round((r.pk + sp * .8) * 100)) }; };
 
   /* receipts: inputs behind a score */
   A.SRC = {
@@ -154,6 +158,14 @@ window.A = window.A || {};
     const L = (lab, val, src, w, live) => ({ lab, val, src, w: Math.max(.05, Math.min(1, w)), live });
     const out = [];
     if (r.live) out.push(L('Active NWS alert here', r.live.event, 'alerts', .9, true));
+    if (r.fc) { /* real forecast numbers instead of modeled inputs */
+      const f = r.fc, day = A.dayShort(f.pd), num = v => isNaN(v) ? '—' : (Math.abs(v) < 10 && f.unit.includes(' in') ? v.toFixed(1) : Math.round(v)) + f.unit;
+      out.push(L(`${f.model} ${f.label}, ${day}`, `${f.n} of ${f.of}`, f.src, Math.max(.1, f.p[f.pd]), true),
+        L(`Middle forecast, ${day}`, num(f.med), f.src, .6, true), L(`Worst 1 in 10 runs, ${day}`, num(f.hi), f.src, .5, true));
+      if (f.extra && f.extra.gust && f.extra.gust.src !== f.src) { const g = f.extra.gust; out.push(L(`${g.model} ${g.label}, ${A.dayShort(g.pd)}`, `${g.n} of ${g.of}`, 'ifs', Math.max(.1, g.p[g.pd]), true)); }
+      out.push(L('Long-term risk here', nri(b, k === 'fire' ? .08 : .05), k === 'flood' ? 'fema' : 'nri', b * 10));
+      return out;
+    }
     switch (k) {
       case 'fire': out.push(L('Peak wind gusts', Rn(14 + 52 * i) + ' mph', 'ndfd', i), L('Lowest humidity', Rn(42 - 36 * i) + '%', 'ndfd', i * .9), L('Vegetation dryness', Rn(48 + 49 * i) + 'th percentile', 'wfas', .4 + i * .5), L('Long-term wildfire risk here', nri(b, .08), 'nri', b * 8), L('Fire weather warning', i > .5 ? 'Red Flag Warning' : 'None', 'alerts', i > .5 ? .8 : .05)); break;
       case 'smoke': out.push(L('Forecast air quality (AQI)', Rn(28 + 175 * i), 'airnow', i), L('Fires upwind', i > .3 ? Rn(2 + 9 * i) + ' detected' : 'None nearby', 'firms', i * .8), L('Smoke plume forecast', i > .4 ? 'Over your area' : 'Clear', 'hrrr', i * .9)); break;
