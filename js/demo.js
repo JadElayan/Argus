@@ -17,7 +17,7 @@ body.demo .skip,body.demo #toast{display:none}
 .dm-dim main>section:not(.dm-keep),.dm-dim footer{opacity:.35;transition:opacity .5s}
 main>section,footer{transition:opacity .5s}
 .mapcard.dm-full{position:fixed!important;inset:auto;z-index:3000;border-radius:0!important;margin:0;transition:top .9s cubic-bezier(.65,0,.35,1),left .9s cubic-bezier(.65,0,.35,1),width .9s cubic-bezier(.65,0,.35,1),height .9s cubic-bezier(.65,0,.35,1),border-radius .9s}
-body.dm-mapfull #argus-walker{z-index:60}body.dm-mapfull #argus-bub{z-index:61}
+body.dm-mapfull #argus-walker{z-index:3100}body.dm-mapfull #argus-bub{z-index:3101}
 #dm-scr{position:fixed;inset:0;z-index:5000;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;transition:opacity .7s}
 #dm-scr.off{opacity:0;pointer-events:none}
 #dm-stage{position:relative;display:flex;align-items:center;justify-content:center;gap:28px}
