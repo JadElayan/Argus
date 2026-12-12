@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Argus</title>
+<meta name="claude:search" content="Argus is a dark, news-style US disaster risk map. Type an address to see the chance of wildfire, smoke, hurricanes, severe storms, flooding, heat, winter storms, earthquakes and power outages over seven days, with a Stay, Prepare or Evacuate call and the sources behind every score. Animated hazard emblems, a playable timeline, replays of real past disasters, and a blue bunny-eared guardian mascot.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Inter+Tight:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="map" aria-label="Map of the United States"></div>
+<div class="top">
+  <div class="seg" role="group" aria-label="Mode" id="seg"></div>
+  <div class="chip" id="chip"></div>
+</div>
+<div class="zoomb"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zus" aria-label="Show the whole US">US</button></div>
+<div class="tl" id="tl"><button id="play" aria-label="Pause">❚❚</button><div class="tlr"><div class="tlb"><i id="tlf"></i></div><div id="tld"></div></div></div>
+<aside class="panel" id="panel">
+  <div class="hd"><div id="mas"></div><div><h1>Argus</h1><p>Every risk to your address, and the evidence behind it.</p></div></div>
+  <form id="f" autocomplete="off">
+    <label for="q" class="vh">Address or city</label>
+    <input id="q" placeholder="Type an address, city or ZIP">
+    <button class="btn" type="submit">Check</button>
+    <ul id="sug" role="listbox" hidden></ul>
+  </form>
+  <div class="banner" id="banner" hidden></div>
+  <div class="loc" id="loc"></div>
+  <div id="rec"></div>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div class="tb" id="tb"></div>
+  <div class="foot">Hackathon prototype. Scores come from a demo model; live NWS and USGS data appear when hosted. Not a substitute for official orders. In an emergency call 911.</div>
+</aside>
+<div class="toast" id="toast" role="status"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="js/scenarios.js"></script>
+<script src="js/model.js"></script>
+<script src="js/live.js"></script>
+<script src="js/map.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
