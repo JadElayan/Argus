@@ -9,7 +9,7 @@
 
 const REPLAYS = new Set(['milton', 'airport', 'ridge']);
 const KINDS = new Set(['flood', 'fire', 'wind', 'quake', 'power', 'road', 'other']);
-const SOCIAL = ['reddit.com', 'x.com', 'twitter.com', 'instagram.com', 'facebook.com', 'nextdoor.com'];
+const SOCIAL = ['reddit.com', 'x.com', 'twitter.com', 'instagram.com', 'facebook.com', 'nextdoor.com', 'threads.net'];
 /* A result must name a hazard... */
 const HAZ = /\b(wild ?fires?|brush ?fires?|fires?|smoke|evacuat\w*|flood\w*|storms?|thunderstorms?|high winds?|winds? (advisory|warning)|santa ana winds?|gusts?|red flag|power (outage|shutoff)s?|power (is )?out|lost power|without power|outages?|psps|roads? closed|closures?|sig ?alert|earthquakes?|quakes?|aftershocks?|tornado\w*|hurricane\w*|tropical storm|heat (wave|advisory|warning)|excessive heat|blizzard|snow ?storm|ice storm|freez\w+|mud ?slides?|debris flows?|landslides?|downed (power )?(lines|trees)|air quality)\b/i;
 /* ...and not be a listing, a job or a directory page. */
@@ -100,15 +100,21 @@ function relevant(r, words) {
   try { host = new URL(r.url).hostname.replace(/^www\./, ''); } catch (e) { return false; }
   if (JUNK_HOST.test(host) || JUNK_TITLE.test(r.title || '')) return false;
   const hay = `${r.title || ''} ${r.content || ''} ${r.url}`;
-  if (!HAZ.test(hay)) return false;
+  /* A news story must name the hazard in its headline or link ("under fire" deep in an article about an
+     airport's name is not a fire). A social post's text is its content, so anywhere counts there. */
+  const social = SOCIAL.some(d => host === d || host.endsWith('.' + d));
+  if (!HAZ.test(social ? hay : `${r.title || ''} ${r.url.replace(/[_/-]/g, ' ')}`)) return false;
   return words.some(w => new RegExp(`(^|[^a-z])${esc(w)}([^a-z]|$)`, 'i').test(hay.replace(/[_/-]/g, ' ')));
 }
 
-async function tavily(key, query, domains, ms, opt) {
-  const body = { query, topic: 'news', time_range: 'day', search_depth: 'basic', max_results: 10, ...(opt || {}) };
-  if (domains) body.include_domains = domains;
-  const j = await post('https://api.tavily.com/search', { authorization: 'Bearer ' + key }, body, ms);
-  return (j.results || []).filter(r => r && /^https?:\/\//.test(r.url));
+const T = require('../lib/tavily');
+
+/* Through the shared helper (timeout + 15-minute cache). Tested live on Dec 12: for social sites,
+   topic "news" with a one-day window found the local Facebook and Instagram posts; "general" with
+   one day found none. The past-week fallback uses "general". */
+function tavily(key, query, domains, ms, opt) {
+  const o = opt || {};
+  return T.search(key, { query, topic: o.topic || 'news', time_range: o.time_range || 'day', domains, max: 10, ms });
 }
 
 /* Claude turns search results into short items. Only URLs from the results are kept. */
@@ -184,26 +190,28 @@ async function people(q, env, now = Date.now()) {
   const hz = 'fire, wind, flooding, storm, power outage or road closure';
   const words = areaWords(town, county, state, la);
   const T = env.TAVILY_API_KEY;
-  let results = [], failed = false, searches = 0;
+  let results = [], failed = false, searches = 0, errors = 0;
   const add = list => { for (const r of list) if (!results.some(x => x.url === r.url)) results.push(r); };
   try {
     const runs = await Promise.allSettled([
-      tavily(T, `${place} ${state} ${hz}`, null, 4500),
-      tavily(T, `${place} ${hz}`, SOCIAL, 4500)
+      tavily(T, `${place} ${state} ${hz}`, null, 5500),
+      tavily(T, `${place} ${hz}`, SOCIAL, 5500)
     ]);
     searches = 2;
-    failed = runs.every(s => s.status === 'rejected');
+    errors = runs.filter(s => s.status === 'rejected').length;
+    failed = errors === 2;
     for (const s of runs) if (s.status === 'fulfilled') add(s.value);
     /* Few local hits: look at public posts from the past week too (they often carry no date). */
-    if (!failed && results.filter(r => relevant(r, words)).length < 4 && left() > 4000) {
-      try { add(await tavily(T, `${place} ${state} wind power outage fire smoke flooding road closed`, SOCIAL, 4000, { topic: 'general', time_range: 'week' })); searches++; } catch (e) { /* keep what we have */ }
+    if (!failed && results.filter(r => relevant(r, words)).length < 4 && left() > 2500) {
+      searches++;
+      try { add(await tavily(T, `${place} ${state} wind power outage fire smoke flooding road closed`, SOCIAL, Math.max(1000, left() - 1500), { topic: 'general', time_range: 'week' })); } catch (e) { errors++; }
     }
   } catch (e) { results = []; failed = true; }
   /* A failed search is not evidence that nothing is happening. */
   if (failed) return { status: 200, body: { asOf, sample: false, unavailable: 'search', items: [] } };
   const found = results.length;
   results = results.filter(r => relevant(r, words)).sort((a, b) => (b.score || 0) - (a.score || 0));
-  const meta = { searches, found, kept: results.length, area: [town, county, state].filter(Boolean).join(', ') };
+  const meta = { searches, failed: errors, found, kept: results.length, area: [town, county, state].filter(Boolean).join(', ') };
   if (!results.length) return { status: 200, body: { asOf, sample: false, items: [], meta } };
 
   let items = null;

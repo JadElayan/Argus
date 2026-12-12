@@ -59,6 +59,19 @@ window.A = window.A || {};
     ORD = (A.ordersOf ? A.ordersOf() : []);
     for (const o of ORD) o._c = o._c || L.circle(o.c, { radius: o.r * 1000, color: '#7f1d1d', weight: 2, dashArray: '5 4', fillColor: '#dc2626', fillOpacity: .12 }).bindTooltip(A.esc(o.title) + ' (approximate area; check the official map)');
     for (const e of A.S.ev) {
+      e._sv = null; e._fv = null;
+      if (e.k === 'fire' && e.fire && A.fireViz) { /* real-size fire: burned area, spread wedge, smoke (js/viz/fire.js) */
+        A.fireViz.add(e, LY.track);
+        e._m = L.marker(e.c, { icon: icon(A.emblem(e.k, 26), 'ev'), keyboard: false, zIndexOffset: 600 }).addTo(LY.mk)
+          .on('click', ev => { L.DomEvent.stopPropagation(ev); A.onPick(e.c[0], e.c[1], e.t, true); });
+        continue;
+      }
+      if (e.k === 'storm' && e.tr && A.storm) { /* real-size storm: cone, wind field, motion (js/viz/storm.js) */
+        A.storm.add(e, LY.track);
+        e._m = L.marker(e.tr[0], { icon: icon(A.emblem(e.k, 30), 'ev'), keyboard: false, zIndexOffset: 600 }).addTo(LY.mk)
+          .on('click', ev => { L.DomEvent.stopPropagation(ev); const cc = A.evAt(e, A.T); A.onPick(cc[0], cc[1], e.t, true); });
+        continue;
+      }
       if (e.tr) {
         L.polyline(e.tr.map(p => [p[0], p[1]]), { color: C[e.k], weight: 2.5, dashArray: '6 6', interactive: false }).addTo(LY.track);
         e.tr.forEach((p, t) => L.marker([p[0], p[1]], { icon: icon(`<i class="tdot" style="border-color:${C[e.k]}"></i><span class="dl">${A.esc(A.dayShort(t))}</span>`, 'td'), interactive: false }).addTo(LY.track));
@@ -73,13 +86,27 @@ window.A = window.A || {};
   function update() {
     if (!map) return;
     const T = A.T, a = Math.floor(T) % 7, b = Math.min(6, a + 1), f = T - Math.floor(T);
+    const cap = [], lg = new Set();
     for (const e of A.S.ev) {
+      if (e._sv) { cap.push(A.storm.update(e, T)); lg.add('storm'); if (e._m) e._m.setLatLng(A.evAt(e, T)); continue; }
+      if (e._fv) { const c = A.fireViz.update(e, T); if (c) { cap.push(c); lg.add('fire'); } if (e._m) e._m.setOpacity(c ? 0 : 1); continue; }
       const v = e.p[a] + (e.p[b] - e.p[a]) * f, c = A.evAt(e, T), R = A.evR(e, T) * 1700;
       if (e._z) e._z.forEach((z, i) => { z.setLatLng(c).setRadius(R * SEV[i][1]); z.setStyle({ fillOpacity: v < .08 ? 0 : (.1 + .22 * v) }); });
       if (e._m) { if (e.tr) e._m.setLatLng(c); e._m.setOpacity(.5 + .5 * v); }
     }
+    caption(cap.length ? cap.join('<br>') + `<div class="slg">${[...lg].map(k => k === 'storm' ? A.storm.legend() : A.fireViz.legend()).join('')}</div>` : '');
     /* Replay evacuation orders appear when they were issued. */
     for (const o of ORD) { const on = T >= o.t && (o.end == null || T < o.end); if (on !== LY.order.hasLayer(o._c)) on ? LY.order.addLayer(o._c) : LY.order.removeLayer(o._c); }
+  }
+  /* One plain-words line under the map that says what the picture shows. */
+  let capEl = null, capHTML = null;
+  function caption(html) {
+    if (html === capHTML) return; capHTML = html;
+    if (!capEl) {
+      const C2 = L.Control.extend({ onAdd() { const d = L.DomUtil.create('div', 'mapcap'); L.DomEvent.disableClickPropagation(d); return d; } });
+      const c = new C2({ position: 'topleft' }); c.addTo(map); capEl = c.getContainer();
+    }
+    capEl.innerHTML = html; capEl.style.display = html ? '' : 'none';
   }
   /* ---------- live layers: exact NWS warning shapes, USGS quakes ---------- */
   A.drawLive = function () {

@@ -126,7 +126,7 @@ window.A = window.A || {};
         <p class="trend">${esc(trend(r))}</p>
         ${backed(rcpt.map(x => A.SRC[x.src]).concat(w.links))}
         <details class="more"><summary>Read more: why, and where this comes from</summary><div class="in">
-        <p class="sm"><b class="ink">${a.n} of 5 forecast models agree.</b> Range ${a.lo}–${a.hi}%.</p>
+        <p class="sm"><b class="ink">${a.fc ? `${a.n} of ${a.of} ${esc(a.model)} runs show it on ${esc(A.dayShort(r.fc.pd))}.` : `${a.n} of 5 forecast models agree.`}</b> Range ${a.lo}–${a.hi}%.</p>
         <h4>Why ${r.pk < .15 ? 'so low' : 'this score'}</h4><p class="why">${esc(w.t)}</p>
         <h4>The evidence <span class="tag">${asOf()} · ${A.S.kind === 'replay' ? 'modeled values' : 'estimated values'}</span></h4>
         <ul class="rc">${rcpt.map(x => { const s = A.SRC[x.src]; return `<li><span>${esc(x.lab)}${x.live ? ' <span class="tag live">live</span>' : ''}</span><span class="v">${esc(x.val)}</span><span class="s">${link(s[1], s[0])}<i class="wt" style="width:${Math.round(x.w * 44)}px;background:${A.COL[h.k]}"></i></span></li>`; }).join('')}</ul>
@@ -186,7 +186,7 @@ window.A = window.A || {};
     <h4>Why not Apple or Google Maps?</h4>
     <table class="cmp"><tr><th></th><th>Maps app</th><th>Argus</th></tr><tr><td>Shows</td><td>A warning banner</td><td>% chance per hazard, per day</td></tr><tr><td>Why</td><td>Not shown</td><td>Every input, source and time</td></tr><tr><td>Confidence</td><td>Not shown</td><td>Model agreement and range</td></tr><tr><td>Duration</td><td>Watch or warning</td><td>When it peaks and ends</td></tr><tr><td>Next step</td><td>Link out</td><td>Stay, Prepare or Evacuate, plus help</td></tr></table>
     <h4>What’s real here</h4>
-    <p>Right now uses only real NWS alerts and USGS earthquakes${A.live.ok ? ' (connected)' : ' (not reachable at the moment)'}, on top of each area’s normal background risk. Nothing is invented: if there’s no alert, Argus says Stay. Past disasters replay real events with real facts and links; their day-by-day percentages are modeled.</p>
+    <p>Right now uses Google DeepMind’s WeatherNext 2 AI forecast (64 runs, via Open-Meteo)${A.fc ? ' (connected)' : ''}: the chance for wind, fire weather, heavy rain, heat and snow is the share of runs that cross a danger line at your spot (gusts and fire-weather humidity come from ECMWF’s 51-run ensemble). It adds real NWS alerts and USGS earthquakes${A.live.ok ? ' (connected)' : ' (not reachable at the moment)'} and each area’s normal background risk. Nothing is invented. Past disasters replay real events with real facts and links; their day-by-day percentages are modeled.</p>
     <h4>Limits</h4><p>Outage and road-closure maps mostly can’t be read as data, so those come from news and agency reports that may be hours old. Earthquakes can’t be predicted; Argus shows background and aftershock risk only.</p>
     <h4>Privacy</h4><p>Your address isn’t stored. ${A.live.ok ? 'It goes once to the OpenStreetMap geocoder to find the spot.' : 'In this preview it never leaves your device.'}</p></div>`;
   }

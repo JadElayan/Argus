@@ -48,7 +48,7 @@
   <section class="view v-now" aria-label="Now">
     <div id="rec"></div>
     <div class="split">
-      <section class="col" aria-label="Official sources"><div id="official"></div><h3 class="sub-h">Alerts and news</h3><div id="feed"></div></section>
+      <section class="col" aria-label="Official sources"><div id="official"></div><h3 class="sub-h">Alerts and news</h3><div id="feed"></div><div class="sigwrap"><h3 class="sub-h">Local news and official updates</h3><div id="signals"></div></div></section>
       <section id="people" class="col" aria-label="What people are saying"></section>
     </div>
   </section>
@@ -62,7 +62,7 @@
   <section class="view v-help" aria-labelledby="help-h"><h2 id="help-h">What to do</h2><div id="help"></div></section>
   <section class="view v-how" aria-labelledby="how-h"><h2 id="how-h">How Argus decides</h2><div id="how"></div></section>
 
-  <footer class="foot"><p class="foot-sos"><b>911</b> life-threatening emergency <b>211</b> shelter, food and local help</p>Hackathon build, Claude x Tavily Build Day 2026. Risk figures come from a demo model; orders, alerts and replay facts link to their sources. Argus never replaces an official order. Addresses are not stored.</footer>
+  <footer class="foot"><p class="foot-sos"><b>911</b> life-threatening emergency <b>211</b> shelter, food and local help</p>Hackathon build, Claude x Tavily Build Day 2026. Live odds for wind, fire weather, rain, heat and snow come from Google WeatherNext 2 (via Open-Meteo); other figures come from a demo model. Orders, alerts and replay facts link to their sources. Argus never replaces an official order. Addresses are not stored.</footer>
 </main>
 
 <aside class="mapcol" aria-label="Map">
@@ -87,10 +87,14 @@
 <script src="js/scenarios.js"></script>
 <script src="js/model.js"></script>
 <script src="js/live.js"></script>
+<script src="js/forecast.js"></script>
+<script src="js/viz/storm.js"></script>
+<script src="js/viz/fire.js"></script>
 <script src="js/map.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/mascot.js"></script>
 <script src="js/sprite.js"></script>
 <script src="people/people.js"></script>
+<script src="js/local.js"></script>
 </body>
 </html>

@@ -9,6 +9,6 @@ const [label = 'Irvine, CA', la = '33.684', lo = '-117.826'] = process.argv.slic
   const r = await people({ la, lo, label, scenario: 'week' }, process.env);
   const b = r.body, m = b.meta || {};
   console.log(`${label}: ${b.unavailable ? 'unavailable (' + b.unavailable + ')' : (b.items || []).length + ' items'} in ${Date.now() - t0} ms`);
-  if (m.area) console.log(`searched "${m.area}": ${m.searches} searches, ${m.found} results, ${m.kept} kept after the hazard and area filter`);
+  if (m.area) console.log(`searched "${m.area}": ${m.searches} searches${m.failed ? " (" + m.failed + " failed)" : ""}, ${m.found} results, ${m.kept} kept after the hazard and area filter`);
   for (const i of b.items || []) console.log(`- ${i.kind.padEnd(6)} ${String(i.source).padEnd(18)} ${(i.postedAt || 'time unknown').slice(0, 16).padEnd(16)}  ${i.text}\n  ${i.url}`);
 })().catch(e => { console.error(e); process.exit(1); });
