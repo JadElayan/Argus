@@ -3,8 +3,7 @@ window.A = window.A || {};
 (function () {
   const $ = s => document.querySelector(s);
   A.esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const esc = A.esc, pct = p => Math.round(p * 100), mi = km => (km * .621).toFixed(km < 16 ? 1 : 0);
-  const compass = b => ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'][Math.round(b / 45) % 8];
+  const esc = A.esc, pct = p => Math.round(p * 100);
 
   /* ---------- dates ---------- */
   const dayDate = t => { const d = new Date(A.S.d0); d.setDate(d.getDate() + t); return d; };
@@ -45,10 +44,6 @@ window.A = window.A || {};
     winter: ['Stock food, water and medicine for 3 days', 'Keep the car tank half full', 'Never run a generator indoors'],
     quake: ['Drop, cover and hold on during shaking', 'Check for gas leaks; shut off gas if you smell it', 'Stay out of damaged buildings'],
     power: ['Charge phones and power banks now', 'Keep a flashlight handy', 'Plan for medicine that needs refrigeration']
-  };
-  const WEAR = {
-    fire: 'long sleeves and pants in cotton or wool, sturdy shoes, an N95 mask and eye protection', smoke: 'an N95 mask if you go outside', storm: 'closed-toe shoes and rain gear, with a flashlight on you', severe: 'shoes on, and a helmet if you have one, when you shelter',
-    flood: 'boots, and never wade into moving water', heat: 'loose, light-colored clothes, a hat and sunscreen', winter: 'warm layers, a hat, gloves and waterproof boots', quake: 'shoes by the bed for broken glass, and gloves for cleanup', power: 'layers if it’s cold, and a headlamp'
   };
   const rc = p => p >= .7 ? 'var(--evac)' : p >= .3 ? 'var(--prep)' : 'var(--stay)';
   function trend(r) {
@@ -159,26 +154,17 @@ window.A = window.A || {};
     }
     return out.join('');
   }
-  function makeHelp(L) {
-    const top = L.h || 'flood', r = M[top];
-    const type = { fire: 'Evacuation center', smoke: 'Clean-air center', storm: 'Evacuation shelter', flood: 'Evacuation shelter', heat: 'Cooling center', winter: 'Warming center', severe: 'Storm shelter', quake: 'Disaster aid station', power: 'Charging station' }[top];
-    const away = r.ev ? A.geo.bear(...A.evAt(r.ev, r.pd), A.HERE.la, A.HERE.lo) : 45;
-    A.HELP = [['community center', 3.4, 0], ['high school gym', 6.1, -35], ['public library', 9.8, 30]].map(([w, km, db], j) => { const p = A.geo.dest(A.HERE.la, A.HERE.lo, km, away + db); return { la: p[0], lo: p[1], km, name: type + ' at a ' + w, short: j === 0 ? type : '' }; });
-    return { type, away, top };
-  }
   function helpTab() {
-    const L = A.level(M), hp = makeHelp(L), h = L.h && A.HN[L.h], ev = h && M[h.k].ev;
+    const L = A.level(M), h = L.h && A.HN[L.h];
+    const replay = A.S.kind === 'replay';
     const nws = `https://forecast.weather.gov/MapClick.php?lat=${A.HERE.la.toFixed(4)}&lon=${A.HERE.lo.toFixed(4)}`;
-    const gm = q => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q + ' near ' + A.HERE.la.toFixed(4) + ',' + A.HERE.lo.toFixed(4))}`;
     const roads = [...new Set(A.S.ev.filter(e => A.gain(e, A.HERE.la, A.HERE.lo, Math.min(6, Math.floor(A.T))) > .02 || A.geo.dist(A.HERE.la, A.HERE.lo, ...A.evAt(e, 0)) < 250).flatMap(e => e.roads || []))];
     return `<div class="sos"><div><b>911</b>Life-threatening emergency</div><div><b>211</b>Shelter, food and local help</div></div>
-    ${h ? `<h4>Do this now: ${esc(h.n.toLowerCase())}</h4><ul class="act">${ACT[h.k].map(a => `<li>${a}</li>`).join('')}</ul><p class="trend"><b>Wear:</b> ${WEAR[h.k]}.</p>` : '<p class="trend">Nothing urgent. A good week to check your go-bag and sign up for county alerts.</p>'}
-    ${L.lv !== 'stay' && ev ? `<h4>Where to go</h4><p class="trend">Head <b>${compass(hp.away)}</b>, ${esc(ev.dest || 'away from the hazard')}. Follow official routes if they differ.</p>` : ''}
-    ${roads.length ? `<h4>Road closures</h4><ul class="act">${roads.map(r => `<li>${esc(r)}</li>`).join('')}</ul><p class="sm">${A.S.kind === 'replay' ? 'From news and Caltrans/FHP reports at the time.' : 'Sample. Live closures: '}${A.S.kind === 'replay' ? '' : link('https://www.fhwa.dot.gov/trafficinfo/', 'state 511 traffic sites')}</p>` : ''}
-    <h4>Nearby help</h4>
-    ${A.HELP.map(s => `<div class="hl"><div><h3>${esc(s.name)}</h3><p>${mi(s.km)} mi ${compass(A.geo.bear(A.HERE.la, A.HERE.lo, s.la, s.lo))} · sample location</p></div>${link(gm(hp.type), 'Directions')}</div>`).join('')}
-    <h4>Official sources</h4>
-    ${[['Red Cross open shelters', 'https://www.redcross.org/get-help/disaster-relief-and-recovery-services/find-an-open-shelter.html'], ['211: local help', 'https://www.211.org'], ['NWS forecast for this spot', nws], ['Ready.gov plans and checklists', 'https://www.ready.gov'], ['FEMA disaster assistance', 'https://www.disasterassistance.gov'], ['AirNow air quality', 'https://www.airnow.gov']].map(([n, u]) => `<div class="hl"><div><h3>${n}</h3></div>${link(u, 'Open')}</div>`).join('')}`;
+    ${L.order ? `<h4>${replay ? 'Order in this replay' : 'Official order'}</h4><p>${link(L.order.url, L.order.title)} · ${esc(L.order.by)}</p>` : ''}
+    ${h && !L.order ? `<h4>${esc(L.alert?.event || h.n)}</h4><ul class="act">${ACT[h.k].map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}
+    ${roads.length && replay ? `<h4>Road closures during this event</h4><ul class="act">${roads.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
+    <h4>Find local help</h4>
+    ${[['Red Cross open shelters', 'https://www.redcross.org/get-help/disaster-relief-and-recovery-services/find-an-open-shelter.html'], ['211 local help', 'https://www.211.org'], ['State traffic and road conditions', 'https://www.fhwa.dot.gov/trafficinfo/'], ['NWS forecast for this spot', nws], ['Ready.gov plans and checklists', 'https://www.ready.gov'], ['FEMA disaster assistance', 'https://www.disasterassistance.gov'], ['AirNow air quality', 'https://www.airnow.gov']].map(([n, u]) => `<div class="hl">${link(u, n)}</div>`).join('')}`;
   }
   function howTab() {
     return `<div class="how">
@@ -194,7 +180,7 @@ window.A = window.A || {};
     M = A.model(A.HERE.la, A.HERE.lo);
     const L = renderRec();
     if (!OPEN || M[OPEN].pk < .1) OPEN = L.h || null;
-    makeHelp(L); A.drawPins();
+    A.drawPins();
     $('#loc').innerHTML = `<b>${esc(A.HERE.label)}</b> <span>${A.HERE.la.toFixed(3)}, ${A.HERE.lo.toFixed(3)} · not stored</span>`;
     renderSections();
   }

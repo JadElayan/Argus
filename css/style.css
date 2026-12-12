@@ -303,7 +303,6 @@ body{height:100dvh;overflow:hidden}
 .mk .ml{position:absolute;left:0;top:22px;transform:translateX(-50%);white-space:nowrap;font:600 13px var(--font);text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 6px #fff}
 .mk .tdot{position:absolute;width:9px;height:9px;left:-5px;top:-5px;border-radius:50%;background:#fff;border:2px solid}
 .mk .dl{position:absolute;left:8px;top:-8px;white-space:nowrap;font:600 11.5px var(--font);color:var(--ink);text-shadow:0 0 3px #fff,0 0 3px #fff}
-.mk .hpin{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:4px;background:#16a34a;border:2px solid #fff;box-shadow:0 1px 4px #0005}
 .mk .here{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;background:#1f2de6;border:3px solid #fff;box-shadow:0 1px 6px #0006}
 .mk .here b{position:absolute;inset:-12px;border-radius:50%;border:2px solid #1f2de6;opacity:0;animation:herep 2.4s ease-out infinite}
 @keyframes herep{0%{transform:scale(.4);opacity:.8}100%{transform:scale(1.3);opacity:0}}

@@ -131,7 +131,6 @@ window.A = window.A || {};
   A.drawPins = function () {
     if (!map) return;
     LY.pin.clearLayers();
-    for (const h of A.HELP || []) L.marker([h.la, h.lo], { icon: icon('<i class="hpin"></i>', 'help'), title: h.name }).addTo(LY.pin);
     if (A.HERE) L.marker([A.HERE.la, A.HERE.lo], { icon: icon('<i class="here"><b></b></i>', 'herepin'), interactive: false, zIndexOffset: 1000 }).addTo(LY.pin);
   };
   /* k: 1 = whole US, larger = closer (kept from the old map's scale). */
