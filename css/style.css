@@ -320,3 +320,4 @@ body{height:100dvh;overflow:hidden}
 .mapcap .slg span{display:inline-flex;align-items:center;gap:5px}
 .mapcap .slg i{width:11px;height:11px;border-radius:3px;opacity:.75;display:inline-block}
 .mapcap .slg i.cn{background:#fff;border:1.5px dashed #64748b}
+.mk.sv .slab.fire{left:0;top:0;transform:translate(-50%,-50%);color:#7f1d1d}
