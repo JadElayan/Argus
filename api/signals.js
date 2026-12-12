@@ -62,9 +62,15 @@ async function where(la, lo) {
 const norm = s => String(s || '').toLowerCase();
 /* True when a power or road page is really about this town or county: the place is in the title, or it is near the top of
    the text and the title is about an outage or closure. Video pages are skipped, since their text is mostly other headlines. */
+/* News is kept when it names the city, or the state (so a same-named county elsewhere, like Orange County FL, drops out). */
+function inState(r, city, stateName) {
+  if (/\/video/i.test(r.url || '')) return false;
+  const t = norm(r.title) + ' ' + norm(r.content).slice(0, 600);
+  return t.includes(norm(city)) || (stateName && t.includes(stateName)) || (stateName === 'california' && /southern california|socal|southland/.test(t));
+}
 const IMPACT_RE = /outage|shutoff|psps|power|closure|closed|road|freeway|highway|lane|evacuat|school/i;
 function mentions(r, names) {
-  if (/\/video\//.test(r.url || '')) return false;
+  if (/\/video/i.test(r.url || '')) return false;
   const title = norm(r.title), top = norm(r.content).slice(0, 400);
   const inTitle = names.some(n => n && title.includes(n));
   const inTop = names.some(n => n && top.includes(n));
@@ -105,11 +111,13 @@ async function signals(q, env, now = Date.now()) {
   const here = [`"${city}"`, county ? `"${county}"` : '', state || ''].filter(Boolean).join(' ');
   const names = [norm(city), county ? norm(county).replace(/ county$/, ' county') : null];
   const local = r => mentions(r, names);
+  const stateName = state ? (Object.keys(STATES).find(k => STATES[k] === state) || null) : null;
+  const newsLocal = r => inState(r, city, stateName);
   const IMPACT = '"power outage" OR "power shutoff" OR "PSPS" OR "road closed" OR "road closure" OR "lane closure" OR "school closed"';
 
-  const jobs = hz.map(h => ({ group: 'news', hazard: h,
+  const jobs = hz.map(h => ({ group: 'news', hazard: h, filter: newsLocal,
     run: () => T.search(key, { query: `${here} ${WORDS[h]}`, topic: 'news', time_range: 'week', exclude: NEWS_SKIP, max: 6, ms }) }));
-  if (!hz.length) jobs.push({ group: 'news', hazard: null,
+  if (!hz.length) jobs.push({ group: 'news', hazard: null, filter: newsLocal,
     run: () => T.search(key, { query: `${here} ${ANY}`, topic: 'news', time_range: 'week', exclude: NEWS_SKIP, max: 6, ms }) });
   jobs.push({ group: 'official', hazard: null,
     run: () => T.search(key, { query: `${here} emergency alert evacuation shelter ${hz.join(' ')}`.trim(), topic: 'general', time_range: 'month', domains: ['*.gov', '*.us'], max: 6, ms }) });
