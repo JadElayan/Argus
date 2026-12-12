@@ -79,9 +79,13 @@ window.A = window.A || {};
     return A.live.ok;
   };
   A.pointAlerts = async function (la, lo) {
-    if (A.live.ok === false) return null;
-    try { const j = await get(`https://api.weather.gov/alerts/active?point=${la.toFixed(4)},${lo.toFixed(4)}`, 6000); A.live.point = j.features.map(f => ({ event: f.properties.event, headline: f.properties.headline, sender: f.properties.senderName, sent: f.properties.sent, ends: f.properties.ends || f.properties.expires, url: f.properties['@id'] })); return A.live.point; }
-    catch (e) { A.live.point = null; return null; }
+    try {
+      const j = await get(`https://api.weather.gov/alerts/active?point=${la.toFixed(4)},${lo.toFixed(4)}`, 6000);
+      return j.features.map(({ properties: p }) => ({
+        event: p.event, headline: p.headline, sender: p.senderName, sent: p.sent,
+        ends: p.ends || p.expires, url: p['@id']
+      }));
+    } catch { return null; }
   };
   A.geocode = async function (q) {
     if (A.live.ok === false) return null;

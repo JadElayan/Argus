@@ -18,15 +18,20 @@ window.A = window.A || {};
   function render(j) {
     const el = box(); if (!el) return;
     if (!j || j.unavailable) {
-      const why = !j ? 'Couldn’t reach the search service just now.' : j.unavailable === 'off' ? 'Live search isn’t switched on yet.' : j.unavailable === 'place' ? 'Search for a town or address to see local news.' : 'Couldn’t search right now.';
-      el.innerHTML = `<p class="sm">${why} Argus never shows made-up news.</p>`; return;
+      const why = !j ? 'Couldn’t reach the search service just now.' : j.unavailable === 'off' ? 'Local news is unavailable.' : j.unavailable === 'place' ? 'Search for a town or address to see local news.' : 'Couldn’t search right now.';
+      el.innerHTML = `<p class="sm">${why}</p>`; return;
     }
     const items = (j.items || []).slice(0, 8);
     if (!items.length) { el.innerHTML = '<p class="sm">No recent local news or official updates found for these hazards.</p>'; return; }
-    el.innerHTML = items.map(i => `<div class="fi sig"><p class="sm"><span class="tag">${esc(GROUP[i.group] || 'News')}</span>${i.publishedAt ? ' · ' + esc(ago(i.publishedAt)) : ''}</p>
+    const story = i => `<article class="fi sig">
       <h3><a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.title || i.source)}</a></h3>
-      ${i.text ? `<p>${esc(i.text)}</p>` : ''}<p class="sm src"><img src="https://www.google.com/s2/favicons?domain=${esc(i.source)}&sz=32" alt="" width="14" height="14" loading="lazy">${esc(i.source)}</p></div>`).join('')
-      + `<p class="sm">Found by Tavily${j.asOf ? ', ' + esc(ago(j.asOf)) : ''}. Check official orders first.</p>`;
+      <p class="src">${[GROUP[i.group], i.source, ago(i.publishedAt)].filter(Boolean).map(esc).join(' · ')}</p>
+      ${i.text ? `<p>${esc(i.text)}</p>` : ''}
+    </article>`;
+    const extra = items.slice(2);
+    el.innerHTML = items.slice(0, 2).map(story).join('')
+      + (extra.length ? `<details class="more"><summary>More updates (${extra.length})</summary>${extra.map(story).join('')}</details>` : '')
+      + `<p class="sm">Found by Tavily${j.asOf ? ', ' + esc(ago(j.asOf)) : ''}.</p>`;
   }
   let seq = 0;
   async function load(d) {

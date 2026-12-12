@@ -1,8 +1,7 @@
 /* Argus sprite mascot. Owner: Jad.
    Uses the team's own sprite sheet (img/argus-sprites.png: two equal frames side by side, 1 on a cloud, 2 under an umbrella).
    - Replaces the drawn mascot in the header and verdict card with the sprite (falls back to the old drawing if the image is missing).
-   - A small walker lives on the map: it walks to the address you check, "works" while Argus checks sources,
-     then reports the verdict. Tap it to hear the verdict again. It strolls a little when idle.
+   - Tap the walking mascot on the map to see the current recommendation.
    All styles are scoped to .argus-sp. */
 window.A = window.A || {};
 (function () {
@@ -22,18 +21,14 @@ window.A = window.A || {};
 #argus-walker.walk .argus-sp{animation:argus-sp-step .32s steps(1,end) infinite}
 #argus-walker.flip .argus-sp{transform:scaleX(-1)}
 #argus-walker.hop .argus-sp{animation:argus-sp-hop .5s cubic-bezier(.2,.8,.3,1) 1}
-#argus-walker .tool{position:absolute;right:-10px;top:8px;font:12px/1 system-ui;opacity:0;transform-origin:20% 80%}
-#argus-walker.work .tool{opacity:1;animation:argus-sp-tap .45s ease-in-out infinite alternate}
-#argus-bub{position:fixed;z-index:5;max-width:210px;padding:6px 9px;border-radius:8px;background:rgba(15,20,30,.92);color:#fff;font:500 12px/1.35 system-ui,-apple-system,sans-serif;pointer-events:none;opacity:0;transition:opacity .2s;transform:translate(-50%,-100%);white-space:normal;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+#argus-bub{position:fixed;z-index:5;max-width:210px;padding:6px 9px;border-radius:8px;background:rgba(15,20,30,.92);color:#fff;font:500 14px/1.35 var(--font);pointer-events:none;opacity:0;transition:opacity .2s;transform:translate(-50%,-100%);white-space:normal;box-shadow:0 2px 8px rgba(0,0,0,.2)}
 #argus-bub.on{opacity:1}
-#argus-bub b{font-weight:650}
 @keyframes argus-sp-bob{0%,47%{transform:translateY(0)}48%,71%{transform:translateY(-1px)}72%,100%{transform:translateY(0)}}
 @keyframes argus-sp-step{0%,49%{transform:translateY(0) rotate(-2deg)}50%,100%{transform:translateY(-2px) rotate(2deg)}}
 #argus-walker.walk.flip .argus-sp{animation-name:argus-sp-stepf}
 @keyframes argus-sp-stepf{0%,49%{transform:scaleX(-1) translateY(0) rotate(2deg)}50%,100%{transform:scaleX(-1) translateY(-2px) rotate(-2deg)}}
 @keyframes argus-sp-hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-10px)}}
-@keyframes argus-sp-tap{from{transform:rotate(-25deg)}to{transform:rotate(20deg)}}
-@media (prefers-reduced-motion:reduce){.argus-sp,#argus-walker .argus-sp,#argus-walker .tool{animation:none!important}#argus-walker{transition:none}}
+@media (prefers-reduced-motion:reduce){.argus-sp,#argus-walker .argus-sp{animation:none!important}#argus-walker{transition:none}}
 `;
   const st = document.createElement('style'); st.id = 'argus-sp-style'; st.textContent = CSS; document.head.appendChild(st);
 
@@ -56,15 +51,15 @@ window.A = window.A || {};
   function refresh() { if (A.HERE && A.rerender) A.rerender(); }
 
   /* ---------- walker on the map ---------- */
-  let W, bub, pos = null, busy = 0, idleT = null, bubT = null;
+  let W, bub, pos = null, idleT = null, bubT = null;
   function boot() {
     if (W) return;
-    W = document.createElement('button'); W.id = 'argus-walker'; W.type = 'button'; W.setAttribute('aria-label', 'Argus mascot: tap to hear the verdict');
-    W.innerHTML = (ok ? '<span class="argus-sp"></span>' : `<span style="display:block;width:30px">${orig ? orig('stay', 30) : ''}</span>`) + '<span class="tool" aria-hidden="true">🔧</span>';
+    W = document.createElement('button'); W.id = 'argus-walker'; W.type = 'button'; W.setAttribute('aria-label', 'Show the current recommendation');
+    W.innerHTML = (ok ? '<span class="argus-sp"></span>' : `<span style="display:block;width:30px">${orig ? orig('stay', 30) : ''}</span>`);
     bub = document.createElement('div'); bub.id = 'argus-bub'; bub.setAttribute('role', 'status');
     document.body.append(W, bub);
     W.onclick = () => { hop(); say(verdict(), 4200); };
-    document.addEventListener('argus:place', () => work());
+    document.addEventListener('argus:place', () => bub.classList.remove('on'));
     setInterval(follow, 250);
     idle();
   }
@@ -91,29 +86,16 @@ window.A = window.A || {};
   function follow() {
     const t = target(), on = inMap(t);
     W.style.visibility = on ? '' : 'hidden'; if (!on) bub.classList.remove('on');
+    if (bub.classList.contains('on') && bub.textContent !== verdict()) bub.classList.remove('on');
     if (!t) return;
     if (!lastT || Math.hypot(t[0] - lastT[0], t[1] - lastT[1]) > 2) { const far = !lastT || Math.hypot(t[0] - lastT[0], t[1] - lastT[1]) > 60; lastT = t; moveTo(t[0], t[1], !far); }
   }
   function placeBub() { if (!pos) return; bub.style.left = (pos[0] + 15) + 'px'; bub.style.top = (pos[1] - 6) + 'px'; }
-  function say(h, ms) { bub.innerHTML = h; if (W.style.visibility === 'hidden') return; bub.classList.add('on'); placeBub(); clearTimeout(bubT); if (ms) bubT = setTimeout(() => bub.classList.remove('on'), ms); }
+  function say(message, ms) { bub.textContent = message; if (W.style.visibility === 'hidden') return; bub.classList.add('on'); placeBub(); clearTimeout(bubT); if (ms) bubT = setTimeout(() => bub.classList.remove('on'), ms); }
   function hop() { W.classList.remove('hop'); void W.offsetWidth; W.classList.add('hop'); setTimeout(() => W.classList.remove('hop'), 520); }
-  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function verdict() {
-    try {
-      const M = A.model(A.HERE.la, A.HERE.lo), L = A.level(M), T = { stay: 'Stay', prep: 'Prepare', evac: 'Evacuate' }[L.lv];
-      if (L.order) return `<b>${T}.</b> ${esc(L.order.by)} ordered it.`;
-      if (!L.h) return `<b>${T}.</b> Nothing major in the next 7 days here.`;
-      const r = M[L.h]; return `<b>${T}.</b> ${esc(A.HN[L.h].n)} peaks at ${Math.round(r.pk * 100)}%.`;
-    } catch (e) { return 'Pick a spot and I’ll check it.'; }
-  }
-  /* "At work": walk over, check sources one by one, then report. */
-  async function work() {
-    const my = ++busy; clearTimeout(idleT);
-    W.classList.add('work');
-    const steps = A.S && A.S.kind === 'replay' ? ['Reading the replay timeline…', 'Checking official orders…'] : ['Checking NWS alerts…', 'Checking USGS quakes…', 'Checking SPC outlooks…'];
-    for (const s of steps) { if (my !== busy) return; say(s); await new Promise(r => setTimeout(r, 650)); }
-    if (my !== busy) return;
-    W.classList.remove('work'); hop(); say(verdict(), 4200); idle();
+    const rec = document.querySelector('#rec .rec');
+    return rec ? `${rec.querySelector('.lv').textContent} ${rec.querySelector('.verdict').textContent}` : 'Pick a spot and I’ll check it.';
   }
   /* Idle: a short stroll near the address, then back. */
   function idle() {
