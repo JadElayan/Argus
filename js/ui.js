@@ -86,24 +86,36 @@ window.A = window.A || {};
     A.onDay(Math.floor(A.T));
   }
   const link = (u, n) => u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>` : esc(n);
+  /* "Backed by": small citation chips (site icon + domain) that link out; secondary to the answer */
+  function backed(srcs) {
+    const seen = new Map();
+    for (const s of srcs) { if (!s || !s[1]) continue; let h; try { h = new URL(s[1]).hostname.replace(/^www\./, ''); } catch (e) { continue; } if (!seen.has(h)) seen.set(h, s); }
+    if (!seen.size) return '';
+    return `<div class="backed"><span>Backed by</span>${[...seen].slice(0, 5).map(([h, s]) => `<a class="cite" href="${esc(s[1])}" target="_blank" rel="noopener" title="${esc(s[0])}"><img src="https://www.google.com/s2/favicons?domain=${esc(h)}&sz=32" alt="" width="14" height="14" loading="lazy">${esc(h)}</a>`).join('')}</div>`;
+  }
   function riskTab() {
     const list = A.HZ.map(h => ({ h, r: M[h.k] })).sort((a, b) => b.r.pk - a.r.pk);
-    return `<p class="sm">Chance of a significant impact at this spot over 7 days. Tap a risk for the evidence.</p>` + list.map(({ h, r }) => {
+    const row = ({ h, r }) => {
       const o = OPEN === h.k;
       let det = '';
       if (o) {
         const a = A.agree(r), rcpt = A.receipts(h.k, r, A.HERE.la, A.HERE.lo), w = A.why(h.k, r, A.HERE.la, A.HERE.lo);
         det = `<div class="det"><div class="days">${r.days.map((p, t) => `<div data-t="${t}"><b>${pct(p)}%</b><i style="height:${Math.max(3, p * 64)}px;background:${rc(p)}"></i><span>${A.dayShort(t)}</span></div>`).join('')}</div>
         <p class="trend">${esc(trend(r))}</p>
+        ${backed(rcpt.map(x => A.SRC[x.src]).concat(w.links))}
+        <details class="more"><summary>Read more: why, and where this comes from</summary><div class="in">
         <p class="sm"><b class="ink">${a.n} of 5 forecast models agree.</b> Range ${a.lo}–${a.hi}%.</p>
         <h4>Why ${r.pk < .15 ? 'so low' : 'this score'}</h4><p class="why">${esc(w.t)}</p>
         <h4>The evidence <span class="tag">${asOf()} · ${A.S.kind === 'replay' ? 'modeled values' : 'simulated values'}</span></h4>
         <ul class="rc">${rcpt.map(x => { const s = A.SRC[x.src]; return `<li><span>${esc(x.lab)}${x.live ? ' <span class="tag live">live</span>' : ''}</span><span class="v">${esc(x.val)}</span><span class="s">${link(s[1], s[0])}<i class="wt" style="width:${Math.round(x.w * 44)}px;background:${A.COL[h.k]}"></i></span></li>`; }).join('')}</ul>
         ${w.facts.length ? `<h4>What happened</h4><ul class="rd">${w.facts.map(f => `<li><span class="when">${esc(f.d)}</span> ${esc(f.t)} · ${link(f.l.u, f.l.n)}</li>`).join('')}</ul>` : ''}
-        <h4>Read more</h4><ul class="rd">${w.links.map(([n, u]) => `<li>${link(u, n)}</li>`).join('')}</ul></div>`;
+        <h4>Articles and official pages</h4><ul class="rd">${w.links.map(([n, u]) => `<li>${link(u, n)}</li>`).join('')}</ul></div></details></div>`;
       }
       return `<div class="hz"><button data-hz="${h.k}" aria-expanded="${o}">${A.emblem(h.k, 26)}<span class="hn">${h.n}<small>${r.pk < .12 ? 'Low all week' : 'Peaks ' + dayLong(r.pd)}</small></span><span class="hp" style="color:${rc(r.pk)}">${pct(r.pk)}%</span><span class="hb"><i style="width:${pct(r.pk)}%;background:${A.COL[h.k]}"></i><s style="left:30%"></s><s style="left:70%"></s></span></button>${det}</div>`;
-    }).join('');
+    };
+    const top = list.filter(x => x.r.pk >= .12 || x.h.k === OPEN).slice(0, 3), rest = list.filter(x => !top.includes(x));
+    return `<p class="sm">Chance of a serious impact here in the next 7 days. Tap one to see each day.</p>` + (top.length ? top : list.slice(0, 1)).map(row).join('') +
+      (rest.length ? `<details class="more"${rest.some(x => x.h.k === OPEN) ? ' open' : ''}><summary>${top.length ? 'Other risks (' + rest.length + ', all low)' : 'All risks'}</summary><div class="in">${rest.map(row).join('')}</div></details>` : '');
   }
   function feedTab() {
     const S = A.S, out = [];
