@@ -1,5 +1,5 @@
 /* Argus sprite mascot. Owner: Jad.
-   Uses the team's own sprite sheet (img/argus-sprites.png, 960x832: frame 1 on a cloud, frame 2 under an umbrella).
+   Uses the team's own sprite sheet (img/argus-sprites.png: two equal frames side by side, 1 on a cloud, 2 under an umbrella).
    - Replaces the drawn mascot in the header and verdict card with the sprite (falls back to the old drawing if the image is missing).
    - A small walker lives on the map: it walks to the address you check, "works" while Argus checks sources,
      then reports the verdict. Tap it to hear the verdict again. It strolls a little when idle.
@@ -12,13 +12,13 @@ window.A = window.A || {};
   const orig = A.mascot;
 
   const CSS = `
-.argus-sp{display:inline-block;flex:none;background:url("${SRC}") no-repeat 0 50%/200% 100%;image-rendering:pixelated;aspect-ratio:480/832;vertical-align:middle}
+.argus-sp{display:inline-block;flex:none;background:url("${SRC}") no-repeat 0 50%/200% 100%;image-rendering:pixelated;aspect-ratio:203/185;vertical-align:middle}
 .argus-sp.rain{background-position:100% 50%}
 .argus-sp.bob{animation:argus-sp-bob 2.8s steps(1,end) infinite}
 .argus-sp.rain.bob{animation-duration:3.6s}
 .argus-sp.evac{animation:argus-sp-bob .7s steps(1,end) infinite}
-#argus-walker{position:fixed;left:0;top:0;z-index:4;width:30px;pointer-events:auto;cursor:pointer;transition:transform 1.4s linear;will-change:transform;background:none;border:0;padding:0}
-#argus-walker .argus-sp{width:30px;display:block}
+#argus-walker{position:fixed;left:0;top:0;z-index:4;width:40px;pointer-events:auto;cursor:pointer;transition:transform 1.4s linear;will-change:transform;background:none;border:0;padding:0}
+#argus-walker .argus-sp{width:40px;display:block}
 #argus-walker.walk .argus-sp{animation:argus-sp-step .32s steps(1,end) infinite}
 #argus-walker.flip .argus-sp{transform:scaleX(-1)}
 #argus-walker.hop .argus-sp{animation:argus-sp-hop .5s cubic-bezier(.2,.8,.3,1) 1}
@@ -68,7 +68,7 @@ window.A = window.A || {};
     setInterval(follow, 250);
     idle();
   }
-  const target = () => { if (!A.HERE || !A.toScreen) return null; const p = A.toScreen(A.HERE.la, A.HERE.lo); return p && isFinite(p[0]) ? [p[0] + 16, p[1] - 44] : null; };
+  const target = () => { if (!A.HERE || !A.toScreen) return null; const p = A.toScreen(A.HERE.la, A.HERE.lo); return p && isFinite(p[0]) ? [p[0] + 14, p[1] - 40] : null; };
   function moveTo(x, y, walk) {
     const vw = innerWidth, vh = innerHeight; x = Math.max(4, Math.min(vw - 34, x)); y = Math.max(60, Math.min(vh - 110, y));
     const d = pos ? Math.hypot(x - pos[0], y - pos[1]) : 0;

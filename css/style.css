@@ -230,3 +230,20 @@ main{padding-bottom:12px}
   .zoomb{display:none}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Map colours from Jad's mascot palette (#17): blue ocean, white aura round the US, light land. */
+.mapcard{background:#2a64bd;border-color:#2a64bd}
+#ocean stop:nth-child(1){stop-color:#6fb4f2}
+#ocean stop:nth-child(2){stop-color:#2a64bd}
+.l-shelf{display:block}
+.shelf{stroke:#fff}
+.olab{fill:#e6f1ff;opacity:.85}
+.st{fill:#f7f5f0;stroke:#c6cfe6}
+.st:hover{fill:#fff}
+.abbr{fill:#7d89aa}
+#hatch rect{fill:#cdd8ea}#hatch line{stroke:#cdd8ea}
+.nb{stroke:#b5c3dc}
+.nbl{fill:#6f7fa3}
+.inset{fill:#2a64bd;fill-opacity:.35;stroke:#ffffff55}
+.ml,.dl{stroke:#fff}
+.grat{stroke:#ffffff14}
