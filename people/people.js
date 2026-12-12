@@ -64,7 +64,8 @@
   async function fromSamples(p) {
     const j = await getJSON(SAMPLES_URL), S = j.scenarios, now = Date.now();
     let list;
-    if (S[p.scenario]) list = S[p.scenario];
+    if (S[p.scenario] && REPLAYS[p.scenario]) list = S[p.scenario];
+    else if (!REPLAYS[p.scenario]) return { asOf: new Date(now).toISOString(), sample: false, unavailable: 'off', items: [] };
     else { const c = S.default[0]; list = S.default.map(i => Object.assign({}, i, { la: p.la + (i.la - c.la), lo: p.lo + (i.lo - c.lo), postedAt: new Date(now - (i.ago || 30) * 60000).toISOString() })); }
     return { asOf: new Date(now).toISOString(), sample: true, items: list };
   }
@@ -106,7 +107,7 @@
     const src = meta.sample ? 'Sample posts for the demo, not real posts' : 'Public posts and local news found by Tavily';
     const asOf = meta.asOf && !meta.sample ? ' · as of ' + new Date(meta.asOf).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '';
     const sub = `${src}${asOf}. Not checked by Argus: people can be wrong, and so can official sources. Only an official order means evacuate.`;
-    if (meta.unavailable) { el.innerHTML = head('Public posts and local news found by Tavily.') + `<p class="pp-empty">${meta.unavailable === 'place' ? 'Search a town or address to see what people nearby are saying.' : 'Couldn’t reach the search right now, so this is not a sign that nothing is happening. Try again in a minute.'}</p>`; return; }
+    if (meta.unavailable) { el.innerHTML = head('Public posts and local news found by Tavily.') + `<p class="pp-empty">${meta.unavailable === 'place' ? 'Search a town or address to see what people nearby are saying.' : meta.unavailable === 'off' ? 'Live posts aren’t switched on yet. Argus never shows made-up posts for right now; open a past disaster to see how this looks.' : 'Couldn’t reach the search right now, so this is not a sign that nothing is happening. Try again in a minute.'}</p>`; return; }
     if (!items.length) { el.innerHTML = head(sub) + `<p class="pp-empty">No public posts about hazards near ${esc(meta.label || 'here')} in the last day.</p>`; return; }
     el.innerHTML = head(sub) + (meta.sample ? '<span class="pp-tag">Sample</span>' : '') + `<ul class="pp-list">${items.map((it, i) => card(it, i, replay)).join('')}</ul>`;
   }

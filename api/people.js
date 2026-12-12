@@ -2,7 +2,7 @@
    GET /api/people?la=&lo=&label=&scenario=
    Returns { asOf, items: [{ text, source, url, postedAt, kind, la, lo, yes, no, level }] }.
    Live: Tavily finds public posts and local news from the last day, Claude pulls out what, where and when.
-   With no keys, or for a replay scenario, returns people/samples.json marked sample: true.
+   For a replay scenario returns people/samples.json marked sample: true. With no key, returns unavailable: 'off' (never invented posts).
    Nothing is stored or logged: no addresses, no queries, no keys. */
 
 const REPLAYS = new Set(['milton', 'airport', 'ridge']);
@@ -115,7 +115,8 @@ async function people(q, env, now = Date.now()) {
   const sampleBody = why => ({ asOf, sample: true, why, items: sampleItems(scenario, la, lo, now) });
 
   if (REPLAYS.has(scenario)) return { status: 200, body: sampleBody('replay') };
-  if (!env.TAVILY_API_KEY) return { status: 200, body: sampleBody('no key') };
+  /* Right now never shows invented posts: without a key there is simply nothing to show. */
+  if (!env.TAVILY_API_KEY) return { status: 200, body: { asOf, sample: false, unavailable: 'off', items: [] } };
   /* A search needs a town name; the app's generic labels would search the whole web. */
   if (!label || /^(near )?(coordinates|map point)$/i.test(label)) return { status: 200, body: { asOf, sample: false, unavailable: 'place', items: [] } };
 

@@ -13,30 +13,10 @@ window.A = window.A || {};
 
   A.SC = [
     {
-      id: 'week', n: 'This week', kind: 'sim', d0: today, m: today.getMonth(), start: 'Irvine, CA', zoom: 5,
+      /* Right now: no invented events. Only live NWS alerts and USGS quakes move the score. */
+      id: 'week', n: 'Right now', kind: 'live', d0: today, m: today.getMonth(), start: 'Irvine, CA', zoom: 5,
       banner: null,
-      ev: [
-        { n: 'Santa Ana wind event', t: 'Santa Ana winds', k: 'fire', c: [33.95, -117.55], r: 150, p: [.55, 1, .9, .45, .15, .05, .03], hz: { fire: .93, smoke: .7, power: .68 },
-          roads: ['SR-74 Ortega Hwy: high-wind restrictions', 'SR-241 toll road: possible closure if fire starts'], dest: 'toward the coast, away from canyons and foothills' },
-        { n: 'Atmospheric river', t: 'Atmospheric river', k: 'flood', c: [46.6, -123.1], r: 250, p: [.1, .4, .95, 1, .6, .2, .1], hz: { flood: .86, power: .5 },
-          roads: ['US-101 coastal stretches: flooding likely', 'I-5 near Chehalis: watch for closures'], dest: 'to higher ground, away from rivers' },
-        { n: 'Sierra snowstorm', t: 'Sierra snow', k: 'winter', c: [39.0, -120.2], r: 140, p: [.2, .6, 1, .8, .3, .1, .05], hz: { winter: .9, power: .4 },
-          roads: ['I-80 Donner Pass: chain controls', 'US-50 Echo Summit: closures likely'], dest: 'to lower elevations' },
-        { n: "Nor'easter", t: "Nor'easter", k: 'winter', c: [41.6, -70.8], r: 330, p: [.05, .2, .8, 1, .5, .15, .05], hz: { winter: .82, flood: .5, power: .62 },
-          roads: ['I-95 Boston to Providence: slow, possible closures', 'Coastal roads on Cape Cod: flooding at high tide'], dest: 'inland, away from the shoreline' },
-        { n: 'Lake-effect snow band', t: 'Lake-effect snow', k: 'winter', c: [42.75, -78.6], r: 130, p: [1, .9, .5, .2, .1, .05, .05], hz: { winter: .9, power: .35 },
-          roads: ['I-90 Thruway south of Buffalo: travel ban possible'], dest: 'north of the snow band' },
-        { n: 'Severe storm system', t: 'Severe storms', k: 'severe', c: [32.6, -90.6], r: 290, p: [.05, .1, .5, 1, .4, .1, .05], hz: { severe: .76, flood: .42, power: .45 },
-          roads: ['I-20 Jackson to Vicksburg: storm debris possible'], dest: 'to a sturdy building, lowest floor' },
-        { n: 'King tide coastal flooding', t: 'King tides', k: 'flood', c: [25.85, -80.15], r: 80, p: [.4, .8, .7, .3, .1, .05, .05], hz: { flood: .55 },
-          roads: ['Miami Beach: Alton Rd and low streets flood at high tide'], dest: 'to streets away from the bay' },
-        { n: 'Arctic blast', t: 'Arctic cold', k: 'winter', c: [46.5, -97.5], r: 380, p: [.2, .5, .9, 1, .8, .4, .2], hz: { winter: .6, power: .3 },
-          roads: ['I-94 Fargo area: blowing snow'], dest: 'indoors, somewhere heated' },
-        { n: 'Alaska coastal storm', t: 'Coastal storm', k: 'winter', c: [60.8, -150.5], r: 260, p: [.3, .8, 1, .6, .2, .1, .05], hz: { winter: .72, power: .4 },
-          roads: ['Seward Hwy: avalanche control closures'], dest: 'indoors' },
-        { n: 'High surf', t: 'High surf', k: 'flood', c: [21.6, -158.1], r: 90, p: [.3, .7, 1, .7, .3, .1, .05], hz: { flood: .45 },
-          roads: ['Kamehameha Hwy, North Shore: overwash possible'], dest: 'away from the shoreline' }
-      ],
+      ev: [],
       facts: null
     },
     {

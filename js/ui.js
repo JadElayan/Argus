@@ -89,7 +89,7 @@ window.A = window.A || {};
     } else {
       const pts = (A.live && A.live.point) || [];
       for (const a of pts.slice(0, 4)) if (!(L.order && L.order.url === a.url)) items.push(`<li><span class="when">${a.sent ? new Date(a.sent).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''}</span> <span class="src">${esc(a.sender || 'NWS')}</span><b>${esc(a.event)}</b> ${link(a.url, 'NWS alert')}</li>`);
-      if (!pts.length) items.push(`<li>${A.live && A.live.ok ? 'No active NWS alerts or evacuation orders for this spot.' : 'Live NWS alerts load when Argus is hosted.'}</li>`);
+      if (!pts.length) items.push(`<li>${A.live && A.live.ok ? 'No active NWS alerts or evacuation orders for this spot.' : 'Couldn’t reach the National Weather Service just now. Argus will keep trying.'}</li>`);
     }
     el.innerHTML = `<h2>Official sources</h2><p class="lede">Orders and alerts from counties, the National Weather Service and USGS that cover this spot.</p><ul class="off">${items.join('')}</ul>`;
   }
@@ -128,7 +128,7 @@ window.A = window.A || {};
         <details class="more"><summary>Read more: why, and where this comes from</summary><div class="in">
         <p class="sm"><b class="ink">${a.n} of 5 forecast models agree.</b> Range ${a.lo}–${a.hi}%.</p>
         <h4>Why ${r.pk < .15 ? 'so low' : 'this score'}</h4><p class="why">${esc(w.t)}</p>
-        <h4>The evidence <span class="tag">${asOf()} · ${A.S.kind === 'replay' ? 'modeled values' : 'simulated values'}</span></h4>
+        <h4>The evidence <span class="tag">${asOf()} · ${A.S.kind === 'replay' ? 'modeled values' : 'estimated values'}</span></h4>
         <ul class="rc">${rcpt.map(x => { const s = A.SRC[x.src]; return `<li><span>${esc(x.lab)}${x.live ? ' <span class="tag live">live</span>' : ''}</span><span class="v">${esc(x.val)}</span><span class="s">${link(s[1], s[0])}<i class="wt" style="width:${Math.round(x.w * 44)}px;background:${A.COL[h.k]}"></i></span></li>`; }).join('')}</ul>
         ${w.facts.length ? `<h4>What happened</h4><ul class="rd">${w.facts.map(f => `<li><span class="when">${esc(f.d)}</span> ${esc(f.t)} · ${link(f.l.u, f.l.n)}</li>`).join('')}</ul>` : ''}
         <h4>Articles and official pages</h4><ul class="rd">${w.links.map(([n, u]) => `<li>${link(u, n)}</li>`).join('')}</ul></div></details></div>`;
@@ -149,7 +149,7 @@ window.A = window.A || {};
         if (pts && pts.length) out.push(...pts.map(a => `<div class="fi"><span class="tag live">live</span> <span class="when">${new Date(a.sent).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span> <span class="src">${esc(a.sender || 'NWS')}</span><h3>${esc(a.event)}</h3><p>${esc(a.headline || '')}</p>${a.ends ? `<div class="lk">Until ${new Date(a.ends).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</div>` : ''}</div>`));
         else out.push(`<div class="fi"><span class="tag live">live</span> <span class="src">NWS</span><h3>No active weather alerts for this spot</h3><p>That’s accurate right now. Argus re-checks every few minutes.</p></div>`);
         out.push(...qs.map(q => `<div class="fi"><span class="tag live">live</span> <span class="when">${new Date(q.time).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span> <span class="src">USGS</span><h3>M${q.mag.toFixed(1)} earthquake, ${esc(q.place)}</h3><div class="lk">${link(q.url, 'USGS event page')}</div></div>`));
-      } else out.push(`<p class="sm">Live NWS and USGS feeds switch on when Argus is hosted. Below: sample items for this week’s simulated events.</p>`);
+      } else out.push(`<p class="sm">Couldn’t reach the National Weather Service or USGS from here. Argus shows only real alerts, so nothing is listed until they load.</p>`);
       const seen = new Set();
       for (const h of A.HZ) { const r = M[h.k]; if (!r.ev || r.pk < .2 || seen.has(r.ev)) continue; seen.add(r.ev); const e = r.ev;
         out.push(`<div class="fi"><span class="tag">sample</span> <span class="src">NWS</span>${A.emblem(e.k, 18)}<h3>${esc(e.n)}: ${esc(h.n.toLowerCase())} ${pct(r.pk)}% ${dayLong(r.pd)}</h3><p>${esc(trend(r))}</p></div>`);
@@ -186,7 +186,7 @@ window.A = window.A || {};
     <h4>Why not Apple or Google Maps?</h4>
     <table class="cmp"><tr><th></th><th>Maps app</th><th>Argus</th></tr><tr><td>Shows</td><td>A warning banner</td><td>% chance per hazard, per day</td></tr><tr><td>Why</td><td>Not shown</td><td>Every input, source and time</td></tr><tr><td>Confidence</td><td>Not shown</td><td>Model agreement and range</td></tr><tr><td>Duration</td><td>Watch or warning</td><td>When it peaks and ends</td></tr><tr><td>Next step</td><td>Link out</td><td>Stay, Prepare or Evacuate, plus help</td></tr></table>
     <h4>What’s real here</h4>
-    <p>Live mode pulls real NWS alerts and USGS earthquakes when Argus is hosted${A.live.ok ? ' (on now)' : ' (off in this preview)'}. Replays use real event facts and links. Risk percentages come from a demo model, and simulated values are labeled.</p>
+    <p>Right now uses only real NWS alerts and USGS earthquakes${A.live.ok ? ' (connected)' : ' (not reachable at the moment)'}, on top of each area’s normal background risk. Nothing is invented: if there’s no alert, Argus says Stay. Past disasters replay real events with real facts and links; their day-by-day percentages are modeled.</p>
     <h4>Limits</h4><p>Outage and road-closure maps mostly can’t be read as data, so those come from news and agency reports that may be hours old. Earthquakes can’t be predicted; Argus shows background and aftershock risk only.</p>
     <h4>Privacy</h4><p>Your address isn’t stored. ${A.live.ok ? 'It goes once to the OpenStreetMap geocoder to find the spot.' : 'In this preview it never leaves your device.'}</p></div>`;
   }
@@ -233,21 +233,25 @@ window.A = window.A || {};
 
   /* ---------- scenarios, chip, timeline ---------- */
   function renderSeg() {
-    $('#seg').innerHTML = A.SC.map(s => `<button aria-pressed="${s === A.S}" data-s="${s.id}">${s.kind === 'replay' ? '<i>Replay</i> ' : ''}${esc(s.n)}</button>`).join('');
-    $('#seg').querySelectorAll('button').forEach(b => b.onclick = () => setScenario(b.dataset.s));
+    const what = { week: 'Live alerts for today', airport: 'Wildfire, Orange County, Sept 2024', milton: 'Hurricane, Florida, Oct 2024', ridge: 'Earthquakes, Kern County, July 2019' };
+    $('#seg').innerHTML = A.SC.map(s => `<button aria-pressed="${s === A.S}" data-s="${s.id}"><b>${s.kind === 'replay' ? esc(s.n) : 'Today'}</b><span>${esc(what[s.id] || '')}</span></button>`).join('');
+    $('#seg').querySelectorAll('button').forEach(b => b.onclick = () => { $('#pastm').open = false; setScenario(b.dataset.s); });
+    $('#pasts').textContent = A.S.kind === 'replay' ? 'Replay: ' + A.S.n : 'Past disasters';
+    $('#pastm').classList.toggle('on', A.S.kind === 'replay');
   }
   function setScenario(id) {
     A.S = A.SC.find(s => s.id === id); renderSeg(); chip();
-    $('#banner').hidden = !A.S.banner; $('#banner').textContent = A.S.banner || '';
+    $('#banner').hidden = !A.S.banner; $('#banner').innerHTML = A.S.banner ? `<span>${esc(A.S.banner)}</span> <button type="button" class="back">Back to today</button>` : '';
+    if (A.S.banner) $('#banner .back').onclick = () => setScenario('week');
     A.T = 0; A.drawScenario(); A.drawLive(); A.drawTLDays();
     const c = findCity(A.S.start); q.value = A.S.start; A.setPlace(c.la, c.lo, A.S.start);
     if (A.S.id === 'milton') A.fly(26.5, -86, innerWidth > 760 ? 2.6 : 2);
   }
   function chip() {
     const c = $('#chip');
-    if (A.S.kind === 'replay') c.innerHTML = '<span class="dot" style="background:#ffb21e"></span>Replay · real event, modeled scores';
+    if (A.S.kind === 'replay') c.innerHTML = '<span class="dot" style="background:#ffb21e"></span>Past disaster replay · real events, modeled percentages';
     else if (A.live.ok) c.innerHTML = `<span class="dot" style="background:#2bd49a"></span>Live: ${(A.live.alerts || []).length} NWS alerts, ${(A.live.quakes || []).length} quakes this week`;
-    else if (A.live.ok === false) c.innerHTML = '<span class="dot" style="background:#ffb21e"></span>Preview: live feeds off, simulated week';
+    else if (A.live.ok === false) c.innerHTML = '<span class="dot" style="background:#ffb21e"></span>Live alerts unreachable right now';
     else c.innerHTML = '<span class="dot"></span>Connecting to NWS and USGS…';
   }
   A.drawTLDays = () => { $('#tld').innerHTML = [...Array(7)].map((_, t) => `<button data-t="${t}">${A.dayShort(t)}</button>`).join(''); $('#tld').querySelectorAll('button').forEach(b => b.onclick = () => { A.playing = false; $('#play').textContent = 'Play'; $('#play').setAttribute('aria-label', 'Play'); A.setT(+b.dataset.t); }); A.drawTL(); };
@@ -264,6 +268,8 @@ window.A = window.A || {};
     if (v !== 'map' && innerWidth <= 1180) scrollTo(0, 0);
   };
   document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => A.view(b.dataset.go));
+  document.addEventListener('click', e => { const d = $('#pastm'); if (d && d.open && !d.contains(e.target)) d.open = false; });
+  document.addEventListener('keydown', e => { const d = $('#pastm'); if (e.key === 'Escape' && d && d.open) { d.open = false; d.querySelector('summary').focus(); } });
   A.view('now');
 
   /* ---------- boot ---------- */
