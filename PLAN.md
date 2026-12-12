@@ -1,5 +1,7 @@
 # Argus: shared build plan
 
+> **Pivot under way:** see [PIVOT.md](PIVOT.md) for the prediction-first plan, hazard visuals and the Jad / Alec split. Where the two differ, PIVOT.md wins.
+
 **Argus** watches over every US address: type an address, see the chance of each hazard over the next 7 days, a Stay / Prepare / Evacuate call, the evidence behind every number (with source link and timestamp), a single feed of alerts and news, and where to get help.
 
 Hackathon prompt: Ready for Anything. **Submit by 1:00 PM PT, present ~2:00 PM.**
