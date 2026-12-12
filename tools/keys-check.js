@@ -1,7 +1,7 @@
 /* Check that your Tavily and Anthropic keys work, without spending search credits.
    TAVILY_API_KEY=tvly-... ANTHROPIC_API_KEY=sk-ant-... node tools/keys-check.js
-   On the live site the same check is GET /api/health. Owner: Alec. */
-const { health } = require('../api/health.js');
+   Runs only here, never on the live site (a public check could be used to spend your Claude tokens). Owner: Alec. */
+const { health } = require('./health.js');
 (async () => {
   const h = await health(process.env);
   const line = (name, x, extra) => console.log(`${name.padEnd(10)} ${!x.configured ? 'NOT SET' : x.ok ? 'WORKS' : 'FAILS'}${x.configured ? ` (${x.ms} ms)` : ''}${x.ok && extra ? '  ' + extra : ''}${x.error ? '  ' + x.error : ''}`);

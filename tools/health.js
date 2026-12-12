@@ -1,5 +1,6 @@
-/* Argus: are the Tavily and Claude keys set, and do they work?
-   GET /api/health  ->  { ready, tavily: { configured, ok, ms, ... }, anthropic: { configured, ok, ms, model, ... } }
+/* Argus: are the Tavily and Claude keys set, and do they work?  Used by tools/keys-check.js on your own machine.
+   health(env) -> { ready, tavily: { configured, ok, ms, ... }, anthropic: { configured, ok, ms, model, ... } }
+   Not a web endpoint on purpose: on the live site anyone could call it and spend Claude tokens on your key.
    Costs nothing in search credits: Tavily is checked through its free usage endpoint, Claude with a
    1-token reply (a tiny fraction of a cent), which proves the key, the model and that the account has credit.
    Never returns key values. Owner: Alec. */
@@ -43,13 +44,4 @@ async function health(env) {
   return out;
 }
 
-module.exports = async (req, res) => {
-  let body;
-  try { body = await health(process.env); } catch (e) { body = { ready: false, error: 'check failed' }; }
-  res.statusCode = 200;
-  res.setHeader('content-type', 'application/json; charset=utf-8');
-  /* Vercel's edge keeps the answer for a minute, so reloading this page can't run up a bill. */
-  res.setHeader('cache-control', 'public, s-maxage=60, max-age=0');
-  res.end(JSON.stringify(body));
-};
-module.exports.health = health;
+module.exports = { health };

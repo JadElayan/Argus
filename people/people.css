@@ -27,3 +27,6 @@
 .pp-empty{margin:4px 0 8px;font-size:15px;color:var(--mut,#5d6470)}
 .pp-sk{height:84px;margin:10px 0;border-radius:10px;background:linear-gradient(90deg,#e2e5ea,#eef0f3,#e2e5ea);background-size:200% 100%}
 @media (prefers-reduced-motion:no-preference){.pp-sk{animation:pp-sh 1.2s linear infinite}@keyframes pp-sh{to{background-position:-200% 0}}}
+.pp-retry{min-height:44px;padding:0 18px;margin:0 0 10px;border:1px solid var(--line2,#c3c8d1);border-radius:9px;background:var(--card,#fff);color:var(--ink,#0b0c0e);font:500 15px var(--font,system-ui);cursor:pointer}
+.pp-retry:hover{border-color:var(--ink,#0b0c0e)}
+.pp-retry:focus-visible{outline:2px solid var(--accent,#1f2de6);outline-offset:2px}

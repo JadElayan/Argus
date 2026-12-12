@@ -8,6 +8,7 @@
    With no key, returns unavailable: 'off' and no items (never invented). Nothing is stored or logged. */
 
 const T = require('../lib/tavily');
+const G = require('../lib/guard');
 const BUDGET_MS = 8000;
 
 const WORDS = {
@@ -37,7 +38,7 @@ function shape(r, group, hazard) {
   };
 }
 
-async function signals(q, env, now = Date.now()) {
+async function signals(q, env, now = Date.now(), gate = null) {
   const la = Number(q.la), lo = Number(q.lo);
   if (q.la == null || q.lo == null || q.la === '' || q.lo === '' || !isFinite(la) || !isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180)
     return { status: 400, body: { error: 'la and lo must be numbers' } };
@@ -45,6 +46,9 @@ async function signals(q, env, now = Date.now()) {
   const town = clip(String(q.label || '').replace(/[^\p{L}\p{N} ,.'-]/gu, ''), 80).replace(/\s+area$/i, '').replace(/^near /i, '');
   if (!env.TAVILY_API_KEY) return { status: 200, body: { asOf, place: town || null, unavailable: 'off', items: [] } };
   if (!town || /^(coordinates|map point)$/i.test(town)) return { status: 200, body: { asOf, place: null, unavailable: 'place', items: [] } };
+
+  /* Everything below spends Tavily credits (see lib/guard.js). */
+  if (gate && !gate()) return { status: 429, body: { asOf, place: town, unavailable: 'busy', items: [] } };
 
   let hz = String(q.hazards || '').toLowerCase().split(/[\s,]+/).filter(h => WORDS[h]);
   hz = [...new Set(hz)].slice(0, 3);
@@ -85,8 +89,12 @@ module.exports = async (req, res) => {
   let q = req.query;
   if (!q) { try { q = Object.fromEntries(new URL(req.url, 'http://x').searchParams); } catch (e) { q = {}; } }
   let out;
-  try { out = await signals(q, process.env); }
-  catch (e) { out = { status: 500, body: { error: 'Something went wrong. Try again.' } }; }
+  /* Only the Argus page may call: another site or a bare script can't spend the key's credits through it. */
+  if (!G.sameSite(req)) out = { status: 403, body: { error: 'This endpoint only answers the Argus app.' } };
+  else {
+    try { out = await signals(q, process.env, Date.now(), () => G.spend(req)); }
+    catch (e) { out = { status: 500, body: { error: 'Something went wrong. Try again.' } }; }
+  }
   res.statusCode = out.status;
   res.setHeader('content-type', 'application/json; charset=utf-8');
   res.setHeader('cache-control', out.status === 200 ? 'private, max-age=120' : 'no-store');
