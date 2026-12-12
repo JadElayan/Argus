@@ -50,5 +50,26 @@ so they are not in `orders` yet.
 ## 4. Keys on Vercel
 
 `api/people.js` reads `TAVILY_API_KEY`, `ANTHROPIC_API_KEY` and optional `CLAUDE_MODEL`
-(default `claude-haiku-5-5`). With no keys it returns the sample set, so the deploy works before
-keys are added. Don't add Alec's keys until he says so.
+(default `claude-haiku-5-5`). With no Tavily key, "Right now" shows a "not switched on" message and
+no posts (replays still show labeled samples). Checked Dec 12: Vercel has no keys yet, so the live
+site has never called Tavily. Don't add Alec's keys until he says so.
+
+## 5. Tavily, tested locally first (branch `alec/tavily`)
+
+We test Tavily locally before anything reaches Vercel:
+
+    TAVILY_API_KEY=tvly-... node tools/people-check.js "Irvine, CA" 33.684 -117.826   # prints what Tavily finds
+    TAVILY_API_KEY=tvly-... node tools/dev.js                                         # site + /api/people on :3000
+
+What changed in `api/people.js` after live tests (the old query returned truck crashes, ads and Zillow listings):
+- County and state come from Nominatim (point rounded to about 1 km); queries name the town and county
+  in plain words. "Orange County" is what surfaced the local Santa Ana wind posts.
+- Searches: news (last day), social (Reddit, X, Instagram, Facebook, Nextdoor, last day), and a third
+  social search over the past week only when fewer than 4 relevant results come back. 2 to 3 credits.
+- A result is kept only if it names a hazard and the area (town, county, or e.g. SoCal); listings,
+  job posts and directory pages are dropped. Dated items come first, newest first.
+- Results are cached 15 minutes per town, so repeat demo lookups cost nothing.
+- Social posts usually have no date ("time unknown"); an old one can contradict a newer report
+  (Talco, TX: an undated "evacuate" post vs a dated "fire controlled, residents return"). Posts never
+  change the verdict; "Still there?" votes and Claude's reading are how stale ones get caught.
+- Not tested live yet: the Claude step (no Anthropic key in the test environment).

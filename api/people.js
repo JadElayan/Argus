@@ -1,13 +1,21 @@
 /* Argus: What people are saying. Owner: Alec.
    GET /api/people?la=&lo=&label=&scenario=
    Returns { asOf, items: [{ text, source, url, postedAt, kind, la, lo, yes, no, level }] }.
-   Live: Tavily finds public posts and local news from the last day, Claude pulls out what, where and when.
+   Live: Tavily finds public posts and local news from the last day for the town and its county; results that
+   don't name a hazard and the area are dropped; Claude (if its key is set) pulls out what, where and when.
+   Credits: 2 basic searches per lookup, a 3rd only when the first two find little. Results are cached 15 minutes.
    For a replay scenario returns people/samples.json marked sample: true. With no key, returns unavailable: 'off' (never invented posts).
    Nothing is stored or logged: no addresses, no queries, no keys. */
 
 const REPLAYS = new Set(['milton', 'airport', 'ridge']);
 const KINDS = new Set(['flood', 'fire', 'wind', 'quake', 'power', 'road', 'other']);
-const SOCIAL = ['reddit.com', 'x.com', 'twitter.com', 'instagram.com'];
+const SOCIAL = ['reddit.com', 'x.com', 'twitter.com', 'instagram.com', 'facebook.com', 'nextdoor.com'];
+/* A result must name a hazard... */
+const HAZ = /\b(wild ?fires?|brush ?fires?|fires?|smoke|evacuat\w*|flood\w*|storms?|thunderstorms?|high winds?|winds? (advisory|warning)|santa ana winds?|gusts?|red flag|power (outage|shutoff)s?|power (is )?out|lost power|without power|outages?|psps|roads? closed|closures?|sig ?alert|earthquakes?|quakes?|aftershocks?|tornado\w*|hurricane\w*|tropical storm|heat (wave|advisory|warning)|excessive heat|blizzard|snow ?storm|ice storm|freez\w+|mud ?slides?|debris flows?|landslides?|downed (power )?(lines|trees)|air quality)\b/i;
+/* ...and not be a listing, a job or a directory page. */
+const JUNK_HOST = /(^|\.)(zillow|redfin|realtor|trulia|apartments|rent|homes|linkedin|indeed|glassdoor|ziprecruiter)\.com$/i;
+const JUNK_TITLE = /\b(MLS|for sale|for rent|crime rates|lost pets|free stuff|site ?map|hiring|job openings?|careers?)\b/i;
+const CACHE = new Map(), CACHE_MS = 15 * 60 * 1000;
 const BUDGET_MS = 9000;
 
 const SAMPLES = require('../people/samples.json');
@@ -31,10 +39,16 @@ function sourceName(url) {
   if (h.endsWith('reddit.com')) { const m = url.match(/reddit\.com\/r\/([^/?#]+)/i); return m ? 'Reddit r/' + m[1] : 'Reddit'; }
   if (h === 'x.com' || h === 'twitter.com') return 'X';
   if (h.endsWith('instagram.com')) return 'Instagram';
+  if (h.endsWith('facebook.com')) return 'Facebook';
+  if (h.endsWith('nextdoor.com')) return 'Nextdoor';
   return h;
 }
 
-function guessKind(t) {
+function guessKind(t, u) {
+  if (u !== undefined) return kindOf(t) || kindOf(u) || 'other';
+  return kindOf(t) || 'other';
+}
+function kindOf(t) {
   t = (t || '').toLowerCase();
   if (/flood|water|surge|rain/.test(t)) return 'flood';
   if (/fire|smoke|flame|burn|ash/.test(t)) return 'fire';
@@ -42,7 +56,7 @@ function guessKind(t) {
   if (/power|outage|electric/.test(t)) return 'power';
   if (/road|closed|closure|traffic|highway|bridge|freeway/.test(t)) return 'road';
   if (/wind|gust|tornado|storm/.test(t)) return 'wind';
-  return 'other';
+  return null;
 }
 
 const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
@@ -56,8 +70,42 @@ async function post(url, headers, body, ms) {
   } finally { clearTimeout(t); }
 }
 
-async function tavily(key, query, domains, ms) {
-  const body = { query, topic: 'news', time_range: 'day', search_depth: 'basic', max_results: 10 };
+async function get(url, headers, ms) {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), Math.max(300, ms));
+  try { const r = await fetch(url, { headers, signal: ac.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); }
+  finally { clearTimeout(t); }
+}
+
+/* County and state for a point (OpenStreetMap Nominatim, already used by the app's search). Rounded to about 1 km. */
+async function region(la, lo, ms) {
+  try {
+    const j = await get(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=8&lat=${la.toFixed(2)}&lon=${lo.toFixed(2)}`,
+      { 'user-agent': 'Argus disaster-watch app', 'accept-language': 'en' }, ms);
+    const a = (j && j.address) || {};
+    return { county: a.county || null, state: a.state || null };
+  } catch (e) { return { county: null, state: null }; }
+}
+
+/* Words a local post may use for the area instead of the town's name. */
+function areaWords(town, county, state, la) {
+  const w = [town, county].filter(Boolean).map(x => x.toLowerCase());
+  if (county === 'Orange County') w.push('oc');
+  if (county === 'Los Angeles County') w.push('la county');
+  if (/^(california|ca)$/i.test(state || '')) w.push(...(la < 35.8 ? ['socal', 'southern california', 'inland empire'] : ['norcal', 'northern california', 'bay area']));
+  return w;
+}
+const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function relevant(r, words) {
+  let host = '';
+  try { host = new URL(r.url).hostname.replace(/^www\./, ''); } catch (e) { return false; }
+  if (JUNK_HOST.test(host) || JUNK_TITLE.test(r.title || '')) return false;
+  const hay = `${r.title || ''} ${r.content || ''} ${r.url}`;
+  if (!HAZ.test(hay)) return false;
+  return words.some(w => new RegExp(`(^|[^a-z])${esc(w)}([^a-z]|$)`, 'i').test(hay.replace(/[_/-]/g, ' ')));
+}
+
+async function tavily(key, query, domains, ms, opt) {
+  const body = { query, topic: 'news', time_range: 'day', search_depth: 'basic', max_results: 10, ...(opt || {}) };
   if (domains) body.include_domains = domains;
   const j = await post('https://api.tavily.com/search', { authorization: 'Bearer ' + key }, body, ms);
   return (j.results || []).filter(r => r && /^https?:\/\//.test(r.url));
@@ -98,10 +146,12 @@ ${list}`;
 
 /* Without Claude: use the search results as they are. */
 function direct(results, la, lo) {
-  return results.slice(0, 10).map(r => {
+  /* Dated items first, newest first: an old undated post must not outrank a newer dated report. */
+  const ts = r => { const t = Date.parse(r.published_date || ''); return isFinite(t) ? t : -1; };
+  return results.slice().sort((a, b) => ts(b) - ts(a) || (b.score || 0) - (a.score || 0)).slice(0, 10).map(r => {
     const t = Date.parse(r.published_date || '');
     return { text: clip(r.title || r.content, 160), source: sourceName(r.url), url: r.url, postedAt: isFinite(t) ? new Date(t).toISOString() : null,
-      kind: guessKind((r.title || '') + ' ' + (r.content || '')), place: null, la, lo, yes: 0, no: 0, level: null };
+      kind: guessKind(r.title, r.content), place: null, la, lo, yes: 0, no: 0, level: null };
   });
 }
 
@@ -121,29 +171,51 @@ async function people(q, env, now = Date.now()) {
   if (!label || /^(near )?(coordinates|map point)$/i.test(label)) return { status: 200, body: { asOf, sample: false, unavailable: 'place', items: [] } };
 
   const t0 = Date.now(), left = () => BUDGET_MS - (Date.now() - t0);
-  const town = label.replace(/^near /i, '');
-  const words = 'flooding OR fire OR smoke OR "power outage" OR "road closed" OR storm OR earthquake';
-  let results = [], failed = false;
+  const parts = label.replace(/^near /i, '').split(',').map(x => x.trim());
+  const town = parts[0], abbr = parts[1] || '';
+  const { county, state: stateName } = await region(la, lo, 1500);
+  const state = stateName || abbr;
+  const key = [town, county, state].join('|').toLowerCase();
+  const hit = CACHE.get(key);
+  if (hit && now - hit.at < CACHE_MS) return { status: 200, body: { ...hit.body, cached: true } };
+
+  /* Plain-language queries work far better than OR lists. The county finds posts that never name the town. */
+  const place = [town, county].filter(Boolean).join(' ');
+  const hz = 'fire, wind, flooding, storm, power outage or road closure';
+  const words = areaWords(town, county, state, la);
+  const T = env.TAVILY_API_KEY;
+  let results = [], failed = false, searches = 0;
+  const add = list => { for (const r of list) if (!results.some(x => x.url === r.url)) results.push(r); };
   try {
-    const [soc, news] = await Promise.allSettled([
-      tavily(env.TAVILY_API_KEY, `${town} ${words}`, SOCIAL, 4500),
-      tavily(env.TAVILY_API_KEY, `${town} local news ${words}`, null, 4500)
+    const runs = await Promise.allSettled([
+      tavily(T, `${place} ${state} ${hz}`, null, 4500),
+      tavily(T, `${place} ${hz}`, SOCIAL, 4500)
     ]);
-    failed = soc.status === 'rejected' && news.status === 'rejected';
-    const seen = new Set();
-    for (const s of [soc, news]) if (s.status === 'fulfilled') for (const r of s.value) if (!seen.has(r.url)) { seen.add(r.url); results.push(r); }
+    searches = 2;
+    failed = runs.every(s => s.status === 'rejected');
+    for (const s of runs) if (s.status === 'fulfilled') add(s.value);
+    /* Few local hits: look at public posts from the past week too (they often carry no date). */
+    if (!failed && results.filter(r => relevant(r, words)).length < 4 && left() > 4000) {
+      try { add(await tavily(T, `${place} ${state} wind power outage fire smoke flooding road closed`, SOCIAL, 4000, { topic: 'general', time_range: 'week' })); searches++; } catch (e) { /* keep what we have */ }
+    }
   } catch (e) { results = []; failed = true; }
   /* A failed search is not evidence that nothing is happening. */
   if (failed) return { status: 200, body: { asOf, sample: false, unavailable: 'search', items: [] } };
-  if (!results.length) return { status: 200, body: { asOf, sample: false, items: [] } };
+  const found = results.length;
+  results = results.filter(r => relevant(r, words)).sort((a, b) => (b.score || 0) - (a.score || 0));
+  const meta = { searches, found, kept: results.length, area: [town, county, state].filter(Boolean).join(', ') };
+  if (!results.length) return { status: 200, body: { asOf, sample: false, items: [], meta } };
 
   let items = null;
   if (env.ANTHROPIC_API_KEY && left() > 1500) {
-    try { items = await extract(env.ANTHROPIC_API_KEY, env.CLAUDE_MODEL || 'claude-haiku-5-5', town, results.slice(0, 16), la, lo, left() - 300); }
+    try { items = await extract(env.ANTHROPIC_API_KEY, env.CLAUDE_MODEL || 'claude-haiku-5-5', meta.area, results.slice(0, 16), la, lo, left() - 300); }
     catch (e) { items = null; }
   }
   if (!items) items = direct(results, la, lo);
-  return { status: 200, body: { asOf, sample: false, items } };
+  const body = { asOf, sample: false, items, meta };
+  CACHE.set(key, { at: now, body });
+  if (CACHE.size > 200) CACHE.delete(CACHE.keys().next().value);
+  return { status: 200, body };
 }
 
 module.exports = async (req, res) => {
@@ -158,3 +230,4 @@ module.exports = async (req, res) => {
   res.end(JSON.stringify(out.body));
 };
 module.exports.people = people;
+module.exports._cache = CACHE;
