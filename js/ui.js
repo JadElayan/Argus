@@ -52,16 +52,11 @@ window.A = window.A || {};
   };
   const rc = p => p >= .7 ? 'var(--evac)' : p >= .3 ? 'var(--prep)' : 'var(--stay)';
   function trend(r) {
-    const d = r.days, pd = r.pd, pk = r.pk;
-    if (pk < .12) return 'Low all week.';
-    let after = -1; for (let t = pd + 1; t < 7; t++) if (d[t] < .15) { after = t; break; }
-    const above = d.filter(x => x >= .3).length;
-    let s = `Peaks ${dayLong(pd)} at ${pct(pk)}%`;
-    if (after > 0) s += `, then drops to ${pct(d[after])}% by ${dayLong(after)}`;
-    s += '.';
-    if (above > 0 && above <= 2 && after > 0) s += ' A short spike, not a week-long threat.';
-    else if (above >= 5) s += ' This one lasts most of the week.';
-    return s;
+    const { days, pd, pk } = r;
+    if (days.every(p => p === pk)) return pct(pk) + '% each day.';
+    const after = days.findIndex((p, t) => t > pd && pct(p) < pct(pk));
+    const peak = 'Peaks ' + dayLong(pd) + ' at ' + pct(pk) + '%';
+    return peak + (after < 0 ? '.' : ', then falls to ' + pct(days[after]) + '% ' + dayLong(after) + '.');
   }
   const asOf = () => A.S.kind === 'replay' ? 'as of ' + dayDate(0).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'as of ' + new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) + ' today';
 
@@ -117,27 +112,29 @@ window.A = window.A || {};
   }
   function riskTab() {
     const list = A.HZ.map(h => ({ h, r: M[h.k] })).sort((a, b) => b.r.pk - a.r.pk);
+    const weather = { fire: 'Fire weather', flood: 'Heavy rain', heat: 'Extreme heat', winter: 'Heavy snow or extreme cold', power: 'Strong wind' };
     const row = ({ h, r }) => {
+      const source = r.fc ? (h.k === 'power' && r.fc.extra?.gust ? 'Wind forecasts' : r.fc.model) : A.S.kind === 'replay' ? 'Replay estimate' : 'Demo estimate';
       const o = OPEN === h.k;
       let det = '';
       if (o) {
-        const a = A.agree(r), rcpt = A.receipts(h.k, r, A.HERE.la, A.HERE.lo), w = A.why(h.k, r, A.HERE.la, A.HERE.lo);
+        const rcpt = A.receipts(h.k, r, A.HERE.la, A.HERE.lo), w = A.why(h.k, r);
         det = `<div class="det"><div class="days">${r.days.map((p, t) => `<div data-t="${t}"><b>${pct(p)}%</b><i style="height:${Math.max(3, p * 64)}px;background:${rc(p)}"></i><span>${A.dayShort(t)}</span></div>`).join('')}</div>
         <p class="trend">${esc(trend(r))}</p>
-        ${backed(rcpt.map(x => A.SRC[x.src]).concat(w.links))}
-        <details class="more"><summary>Read more: why, and where this comes from</summary><div class="in">
-        <p class="sm"><b class="ink">${a.fc ? `${a.n} of ${a.of} ${esc(a.model)} runs show it on ${esc(A.dayShort(r.fc.pd))}.` : `${a.n} of 5 forecast models agree.`}</b> Range ${a.lo}–${a.hi}%.</p>
-        <h4>Why ${r.pk < .15 ? 'so low' : 'this score'}</h4><p class="why">${esc(w.t)}</p>
-        <h4>The evidence <span class="tag">${asOf()} · ${A.S.kind === 'replay' ? 'modeled values' : 'estimated values'}</span></h4>
-        <ul class="rc">${rcpt.map(x => { const s = A.SRC[x.src]; return `<li><span>${esc(x.lab)}${x.live ? ' <span class="tag live">live</span>' : ''}</span><span class="v">${esc(x.val)}</span><span class="s">${link(s[1], s[0])}<i class="wt" style="width:${Math.round(x.w * 44)}px;background:${A.COL[h.k]}"></i></span></li>`; }).join('')}</ul>
+        <p class="why">${esc(w.t)}</p>
+        ${r.fc ? backed(rcpt.map(x => A.SRC[x.src])) : ''}
+        <details class="more"><summary>Sources and details</summary><div class="in">
+        ${rcpt.length ? `<ul class="rc">${rcpt.map(x => { const s = A.SRC[x.src]; return `<li><span>${esc(x.lab)}</span><span class="v">${esc(x.val)}</span><span class="s">${link(x.url || s[1], s[0])}</span></li>`; }).join('')}</ul>` : ''}
         ${w.facts.length ? `<h4>What happened</h4><ul class="rd">${w.facts.map(f => `<li><span class="when">${esc(f.d)}</span> ${esc(f.t)} · ${link(f.l.u, f.l.n)}</li>`).join('')}</ul>` : ''}
         <h4>Articles and official pages</h4><ul class="rd">${w.links.map(([n, u]) => `<li>${link(u, n)}</li>`).join('')}</ul></div></details></div>`;
       }
-      return `<div class="hz"><button data-hz="${h.k}" aria-expanded="${o}">${A.emblem(h.k, 26)}<span class="hn">${h.n}<small>${r.pk < .12 ? 'Low all week' : 'Peaks ' + dayLong(r.pd)}</small></span><span class="hp" style="color:${rc(r.pk)}">${pct(r.pk)}%</span><span class="hb"><i style="width:${pct(r.pk)}%;background:${A.COL[h.k]}"></i><s style="left:30%"></s><s style="left:70%"></s></span></button>${det}</div>`;
+      return `<div class="hz"><button data-hz="${h.k}" aria-expanded="${o}">${A.emblem(h.k, 26)}<span class="hn">${r.fc ? weather[h.k] : h.n}<small>${esc(source)} · ${r.pk === 0 ? '0% each day' : 'Peak ' + dayLong(r.pd)}</small></span><span class="hp" style="color:${rc(r.pk)}">${pct(r.pk)}%</span><span class="hb"><i style="width:${pct(r.pk)}%;background:${A.COL[h.k]}"></i><s style="left:30%"></s><s style="left:70%"></s></span></button>${det}</div>`;
     };
-    const top = list.filter(x => x.r.pk >= .12 || x.h.k === OPEN).slice(0, 3), rest = list.filter(x => !top.includes(x));
-    return (top.length ? top : list.slice(0, 1)).map(row).join('') +
-      (rest.length ? `<details class="more"${rest.some(x => x.h.k === OPEN) ? ' open' : ''}><summary>${top.length ? 'Other risks (' + rest.length + ', all low)' : 'All risks'}</summary><div class="in">${rest.map(row).join('')}</div></details>` : '');
+    const top = list.filter(x => x.r.pk >= .12 || x.r.live || x.h.k === OPEN).slice(0, 3);
+    if (!top.length) top.push(list[0]);
+    const rest = list.filter(x => !top.includes(x));
+    return top.map(row).join('') +
+      (rest.length ? `<details class="more"${rest.some(x => x.h.k === OPEN) ? ' open' : ''}><summary>Other risks (${rest.length})</summary><div class="in">${rest.map(row).join('')}</div></details>` : '');
   }
   function feedTab() {
     const S = A.S, out = [];
@@ -180,14 +177,12 @@ window.A = window.A || {};
   }
   function howTab() {
     return `<div class="how">
-    <p>For each hazard, Argus estimates the chance of a significant impact at your spot for each of the next 7 days. It blends long-term risk for the area with forecasts, active alerts and sensor data, then checks how many forecast models agree.</p>
-    <div class="thr"><div style="background:var(--stay)"><b>Stay</b>All risks under 30%</div><div style="background:var(--prep)"><b>Prepare</b>Any risk 30%+</div><div style="background:var(--evac)"><b>Evacuate</b>Only when an official order covers your address</div></div>
-    <p>Argus’s own scores top out at Prepare. Evacuate appears only when a county order or an NWS “Evacuation Immediate” alert covers the address, with a link to it. Argus never overrides official orders.</p>
-    <h4>Why not Apple or Google Maps?</h4>
-    <table class="cmp"><tr><th></th><th>Maps app</th><th>Argus</th></tr><tr><td>Shows</td><td>A warning banner</td><td>% chance per hazard, per day</td></tr><tr><td>Why</td><td>Not shown</td><td>Every input, source and time</td></tr><tr><td>Confidence</td><td>Not shown</td><td>Model agreement and range</td></tr><tr><td>Duration</td><td>Watch or warning</td><td>When it peaks and ends</td></tr><tr><td>Next step</td><td>Link out</td><td>Stay, Prepare or Evacuate, plus help</td></tr></table>
-    <h4>What’s real here</h4>
-    <p>Right now uses Google DeepMind’s WeatherNext 2 AI forecast (64 runs, via Open-Meteo)${A.fc ? ' (connected)' : ''}: the chance for wind, fire weather, heavy rain, heat and snow is the share of runs that cross a danger line at your spot (gusts and fire-weather humidity come from ECMWF’s 51-run ensemble). It adds real NWS alerts and USGS earthquakes${A.live.ok ? ' (connected)' : ' (not reachable at the moment)'} and each area’s normal background risk. Nothing is invented. Past disasters replay real events with real facts and links; their day-by-day percentages are modeled.</p>
-    <h4>Limits</h4><p>Outage and road-closure maps mostly can’t be read as data, so those come from news and agency reports that may be hours old. Earthquakes can’t be predicted; Argus shows background and aftershock risk only.</p>
+    <p>For each day, Argus counts how many forecast runs meet a weather threshold. If 16 of 64 runs reach 100°F, the heat row shows 25%. These percentages describe weather conditions. They don’t predict damage, wildfires, floods or power outages.</p>
+    <div class="thr"><div style="background:var(--stay)"><b>Stay</b>No Prepare or Evacuate trigger</div><div style="background:var(--prep)"><b>Prepare</b>A relevant advisory, watch or warning, or a score of 30% or more</div><div style="background:var(--evac)"><b>Evacuate</b>Only when an official order covers your address</div></div>
+    <p>National Weather Service alerts can change the recommendation without changing the forecast percentages. Always follow official orders.</p>
+    <h4>Where the numbers come from</h4>
+    <p>Open-Meteo supplies Google WeatherNext 2 and ECMWF IFS forecasts. Open a forecast row to see the threshold and the number of runs that met it on the peak day.</p>
+    <p>Demo estimates use a background model. Recent USGS earthquake reports can raise the shaking estimate. Replay estimates use historical scenarios. Neither type of estimate is an official forecast.</p>
     <h4>Privacy</h4><p>Your address isn’t stored. ${A.live.ok ? 'It goes once to the OpenStreetMap geocoder to find the spot.' : 'In this preview it never leaves your device.'}</p></div>`;
   }
   function renderAll() {
