@@ -9,41 +9,40 @@
 <meta name="theme-color" content="#eef0f3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400..700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,400..700;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="people/people.css">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="people/icon-192.png">
 </head>
 <body>
-<a class="skip" href="#main">Skip to the verdict</a>
+<a class="skip" href="#main">Skip to the main content</a>
 <div class="app" data-view="now">
-<aside class="side" aria-label="Argus">
+<header class="top">
   <a class="mark" href="./" aria-label="Argus home"><span id="mas" aria-hidden="true"></span>Argus</a>
-  <form id="f" class="search" autocomplete="off" role="search">
-    <label for="q" class="vh">US address, city or ZIP</label>
-    <input id="q" placeholder="Address, city or ZIP" enterkeyhint="search">
-    <button class="btn" type="submit">Check</button>
-    <ul id="sug" role="listbox" hidden></ul>
-  </form>
-  <nav class="views" aria-label="Sections">
-    <button type="button" data-go="now">Now</button>
-    <button type="button" data-go="week">Next 7 days</button>
+  <nav class="views" aria-label="Pages">
+    <button type="button" data-go="now">Overview</button>
+    <button type="button" data-go="week">7-day outlook</button>
     <button type="button" data-go="help">What to do</button>
     <button type="button" data-go="how">How it works</button>
     <button type="button" data-go="map" class="only-narrow">Map</button>
   </nav>
-  <div class="modes">
-    <p class="side-h">Watching</p>
-    <div class="seg" role="group" aria-label="Live or replay" id="seg"></div>
-    <div class="chip" id="chip"></div>
-  </div>
-  <div class="side-foot"><p><b>911</b> life-threatening emergency</p><p><b>211</b> shelter, food and local help</p></div>
-</aside>
+  <details class="past" id="pastm">
+    <summary id="pasts">Past disasters</summary>
+    <div class="past-menu"><p class="past-h">Replay a real event, or go back to today.</p><div class="seg" role="group" aria-label="Today or a past disaster" id="seg"></div></div>
+  </details>
+  <form id="f" class="search" autocomplete="off" role="search">
+    <label for="q" class="vh">US address, city or ZIP</label>
+    <input id="q" placeholder="Address, city or ZIP" enterkeyhint="search">
+    <button class="btn" type="submit">Check address</button>
+    <ul id="sug" role="listbox" hidden></ul>
+  </form>
+</header>
 
 <main id="main" class="main">
   <div class="banner" id="banner" hidden></div>
   <div class="loc" id="loc"></div>
+  <div class="chip" id="chip"></div>
 
   <section class="view v-now" aria-label="Now">
     <div id="rec"></div>
@@ -62,7 +61,7 @@
   <section class="view v-help" aria-labelledby="help-h"><h2 id="help-h">What to do</h2><div id="help"></div></section>
   <section class="view v-how" aria-labelledby="how-h"><h2 id="how-h">How Argus decides</h2><div id="how"></div></section>
 
-  <footer class="foot">Hackathon build, Claude x Tavily Build Day 2026. Risk figures come from a demo model; orders, alerts and replay facts link to their sources. Argus never replaces an official order. Addresses are not stored.</footer>
+  <footer class="foot"><p class="foot-sos"><b>911</b> life-threatening emergency <b>211</b> shelter, food and local help</p>Hackathon build, Claude x Tavily Build Day 2026. Risk figures come from a demo model; orders, alerts and replay facts link to their sources. Argus never replaces an official order. Addresses are not stored.</footer>
 </main>
 
 <aside class="mapcol" aria-label="Map">
@@ -74,7 +73,7 @@
 </aside>
 </div>
 <nav class="tabbar" aria-label="Sections">
-  <button type="button" data-go="now">Now</button>
+  <button type="button" data-go="now">Overview</button>
   <button type="button" data-go="week">7 days</button>
   <button type="button" data-go="map">Map</button>
   <button type="button" data-go="help">What to do</button>
