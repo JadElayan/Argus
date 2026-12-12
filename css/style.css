@@ -300,3 +300,31 @@ details.more>.in>h4:first-child{margin-top:4px}
 .cite{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px 0 6px;border-radius:99px;background:#7676801a;color:#3a3a3c;text-decoration:none;font-size:12px;font-weight:500;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background var(--fast) var(--ease)}
 .cite:hover{background:#7676802e;color:var(--ink)}
 .cite img{border-radius:3px;flex:none}
+/* Official sources + What people are saying, in the Apple theme.
+   Order: the answer, official sources, then risks; community posts come after the risk tabs. */
+#people{order:1}.foot{order:2}
+#official{margin:10px 16px 0;padding:12px 14px;border-radius:var(--r-md);background:#7676800f}
+#official:empty{display:none}
+#official h3{font-size:13px;font-weight:600;color:var(--mut);margin:0 0 6px;letter-spacing:0}
+#official ul{list-style:none;margin:0;padding:0;font-size:14.5px;line-height:1.4}
+#official li{padding:7px 0;border-top:1px solid #0000000f;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}
+#official li:first-child{border-top:0;padding-top:0}
+#official li b{font-weight:600;flex-basis:100%}
+#official .when{font-size:12.5px;color:var(--mut);order:-1}
+#official .src{font-size:12.5px;font-weight:600;color:var(--ink);order:-1}
+#official li.off-o{color:#d70015}
+#official li.off-o b{color:#d70015}
+.panel #people{margin:4px 16px 14px;padding:14px 14px 8px;border:0;border-radius:var(--r-md);background:#7676800f}
+.panel .pp-hd h3{font:600 17px/1.25 -apple-system,BlinkMacSystemFont,"Inter",sans-serif;color:var(--ink);letter-spacing:-.01em}
+.panel .pp-hd p{font-size:13px;color:var(--mut)}
+.panel .pp-tag{background:#ff950026;color:#a04500;border:0;font:600 12px -apple-system,BlinkMacSystemFont,"Inter",sans-serif}
+.panel .pp-it{border-top:1px solid #0000000f}
+.panel .pp-q{font-size:15px;color:var(--ink)}
+.panel .pp-meta,.panel .pp-yn,.panel .pp-sl,.panel .pp-empty{color:var(--mut);font-size:13px}
+.panel .pp-meta a{color:var(--blue)}
+.panel .pp-sl b{color:var(--ink)}
+.panel .pp-yn button{background:#fff;border:0;box-shadow:0 1px 2px #0000001f,inset 0 0 0 1px #0000000f;color:var(--ink);border-radius:9px;font:500 14px -apple-system,BlinkMacSystemFont,"Inter",sans-serif;min-height:36px}
+.panel .pp-yn button:hover{background:#f7f7f9}
+.panel .pp-yn button[aria-pressed=true]{background:var(--blue);color:#fff;box-shadow:none}
+.panel .pp-sl input{accent-color:var(--blue)}
+.panel .pp-sk{background:linear-gradient(90deg,#7676800f,#7676801f,#7676800f);background-size:200% 100%}
