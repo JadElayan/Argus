@@ -1,23 +1,50 @@
-# Argus: see the risk, and why
+# Argus: what could hit your address this week, and what to do
 
-Hackathon: **Ready for Anything**. Submission is due at 1 PM PT, presentation around 2 PM.
+Type a US address. Argus gives a **Stay, Prepare or Evacuate** call, the chance of each hazard for the
+next 7 days, the official orders and alerts that cover that spot, and what people nearby are posting
+right now. Every number and post links to its source.
 
-**What it is:** a US-only disaster risk map. Type an address to get probability risk scores (storms and hurricanes, heat, wildfire and smoke, flood, earthquakes, outages, road closures), a Stay, Prepare or Evacuate call based on thresholds, receipts (every score lists its sources with links and timestamps), one combined alerts and news feed, nearby help (shelters, cooling centers, hotlines, safe routes), and no address storage.
+Built in one day at **Claude x Tavily Build Day** (December 12, 2026) by Alec Isaacman and Jad Elayan.
 
-**Why not Apple or Google Maps:** they say *that* there's a risk. Argus shows *why*, with sources, confidence, and when it peaks and ends.
+**Run your own copy with your own keys: [SETUP.md](SETUP.md).**
 
-**Demo plan:** hybrid. Real geocoding, NWS alerts and USGS earthquakes when hosted; risk numbers come from a demo model and are labeled. Modes:
-- **This week:** simulated typical-December hazards on both coasts, plus live NWS/USGS overlays when hosted.
-- **Replay: Airport Fire (OC, Sept 9-11 2024)**
-- **Replay: Hurricane Milton (Oct 2024)**
-- **Replay: Ridgecrest earthquake (July 2019)**
+## What it does
 
-Replays use real event facts with source links and timestamps; the scores are modeled. The limits section says outage and road data come from news reports that can be hours old.
+- **Verdict first.** Stay when every risk is under 30%, Prepare when any risk reaches 30%.
+  **Evacuate only when an official order covers the address**: a county order or an NWS
+  "Evacuation Immediate" alert, with a link to it. Argus's own scores never go past Prepare.
+- **7-day outlook per hazard.** Fire weather, heavy rain, extreme heat, winter storms and damaging wind
+  come from Google DeepMind's WeatherNext 2 ensemble (64 runs) and the ECMWF IFS ensemble (51 runs) via
+  Open-Meteo: the chance is the share of runs that cross each hazard's threshold.
+- **Official sources.** Live NWS alerts for the exact point, USGS earthquakes, and NOAA storm data,
+  drawn on a terrain map with each alert's real shape.
+- **What people are saying.** Tavily searches public posts (Reddit, X, Instagram, Facebook, Nextdoor,
+  Threads) and local news for the town and county. A filter keeps only results that name a hazard
+  and the area, and drops anything dated more than about a day back. Claude then turns each post into one short
+  line: what, where and when. Posts are labelled as unchecked and never change the verdict.
+- **Local news and official updates.** Tavily finds recent local news, .gov pages, power and road
+  impacts, and past events for the hazards that rank highest at the address.
+- **Replays** of Hurricane Milton (2024), the Airport Fire (2024) and the Ridgecrest earthquakes (2019),
+  with real event facts and source links.
 
-**Design:** dark, scientific, news-style map with only the US interactive. Animated hazards with simple science-style emblems, a semi-transparent left panel that turns solid on hover, and the mascot Argus, an original blue guardian with bunny-like ears.
+## How it's built
 
-**Stack:** static site (index.html + css/ + js/ + data/), Nominatim, NWS api.weather.gov, USGS quakes, hosted on Vercel or GitHub Pages. No build step.
+- Static site: `index.html`, `css/`, `js/`, `data/`. No build step. Leaflet map, d3.
+- Serverless functions on Vercel in `api/`: `people.js` (Tavily + Claude) and `signals.js` (Tavily),
+  sharing `lib/tavily.js` (timeouts, 15-minute cache) and `lib/guard.js` (only the app may call,
+  rate limits).
+- Free public data in the browser: NWS, USGS, NOAA, Open-Meteo, OpenStreetMap.
+- Nothing is stored: no addresses, no searches, no accounts.
 
-Run locally: `python3 -m http.server` in this folder, then open http://localhost:8000.
+## Run it
 
-**Team split:** see [PLAN.md](PLAN.md). Work on a side branch per track and open small PRs into `main`.
+- **Without keys:** `python3 -m http.server`, then open http://localhost:8000. Everything works except
+  the two Tavily panels, which say they're switched off.
+- **With keys:** see [SETUP.md](SETUP.md): get a Tavily key (free tier) and optionally an Anthropic key,
+  put them in `.env.local`, run `node tools/dev.js`, and deploy to Vercel with the same keys.
+
+## Limits
+
+Risk numbers for hazards without a live forecast come from a demo model and are labelled. Outage and road
+reports come from news and posts that can be hours old. Argus never replaces an official order:
+in an emergency, call 911; for shelter and local help, call 211.

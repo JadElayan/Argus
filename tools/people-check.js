@@ -1,10 +1,11 @@
 /* Run What people are saying for one place against live Tavily and print what comes back.
-   TAVILY_API_KEY=tvly-... node tools/people-check.js "Irvine, CA" 33.684 -117.826
+   node tools/people-check.js "Irvine, CA" 33.684 -117.826   (keys from .env.local or your shell)
    Costs 2 Tavily credits, 3 when the first two find little. Owner: Alec. */
+require('./env');
 const { people } = require('../api/people.js');
 const [label = 'Irvine, CA', la = '33.684', lo = '-117.826'] = process.argv.slice(2);
 (async () => {
-  if (!process.env.TAVILY_API_KEY) return console.log('Set TAVILY_API_KEY first.');
+  if (!process.env.TAVILY_API_KEY) return console.log('Add TAVILY_API_KEY to .env.local first (copy .env.example). See SETUP.md.');
   const t0 = Date.now();
   const r = await people({ la, lo, label, scenario: 'week' }, process.env);
   const b = r.body, m = b.meta || {};

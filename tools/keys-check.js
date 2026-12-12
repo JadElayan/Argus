@@ -1,6 +1,7 @@
 /* Check that your Tavily and Anthropic keys work, without spending search credits.
-   TAVILY_API_KEY=tvly-... ANTHROPIC_API_KEY=sk-ant-... node tools/keys-check.js
+   node tools/keys-check.js   (keys from .env.local, see .env.example, or your shell)
    Runs only here, never on the live site (a public check could be used to spend your Claude tokens). Owner: Alec. */
+require('./env');
 const { health } = require('./health.js');
 (async () => {
   const h = await health(process.env);
