@@ -9,6 +9,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Inter+Tight:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="people/people.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b1220">
 </head>
 <body>
 <div id="map" aria-label="Map of the United States"></div>
@@ -29,6 +32,7 @@
   <div class="banner" id="banner" hidden></div>
   <div class="loc" id="loc"></div>
   <div id="rec"></div>
+  <section id="people" aria-label="What people are saying"></section>
   <div class="tabs" role="tablist" id="tabs"></div>
   <div class="tb" id="tb"></div>
   <div class="foot">Hackathon prototype. Scores come from a demo model; live NWS and USGS data appear when hosted. Not a substitute for official orders. In an emergency call 911.</div>
@@ -40,5 +44,6 @@
 <script src="js/live.js"></script>
 <script src="js/map.js"></script>
 <script src="js/ui.js"></script>
+<script src="people/people.js"></script>
 </body>
 </html>
