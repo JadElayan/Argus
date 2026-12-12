@@ -60,6 +60,9 @@ We test Tavily locally before anything reaches Vercel:
 
     TAVILY_API_KEY=tvly-... node tools/people-check.js "Irvine, CA" 33.684 -117.826   # prints what Tavily finds
     TAVILY_API_KEY=tvly-... node tools/dev.js                                         # site + /api/people on :3000
+    TAVILY_API_KEY=tvly-... ANTHROPIC_API_KEY=sk-ant-... node tools/keys-check.js     # both keys work? (free)
+
+On Vercel the same key check is `GET /api/health` (once this branch is on main): `ready: true` means both work.
 
 What changed in `api/people.js` after live tests (the old query returned truck crashes, ads and Zillow listings):
 - County and state come from Nominatim (point rounded to about 1 km); queries name the town and county
