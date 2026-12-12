@@ -70,11 +70,31 @@ window.A = window.A || {};
     const L = A.level(M), h = L.h && A.HN[L.h], r = h && M[h.k];
     const T = { stay: 'Stay', prep: 'Prepare', evac: 'Evacuate' }[L.lv];
     const head = L.lv === 'stay' ? 'No major risk in the next 7 days' : `${h.n} ${pct(r.pk)}% ${dayLong(r.pd)}`;
-    const sub = L.lv === 'evac' ? 'Be ready to leave now. Go immediately if officials order it, or earlier if you feel unsafe.' : L.lv === 'prep' ? 'Get ready now so you can act fast. Argus moves to Evacuate above 70%.' : 'Keep alerts on. Argus re-checks every hour.';
-    $('#rec').innerHTML = `<div class="rec ${L.lv}">${A.mascot(L.lv, 56)}<div><div class="lv">Argus says</div><h2>${T}</h2><p><b>${esc(head)}.</b> ${sub}</p></div></div>`;
+    const o = L.order; orderKey = o ? o.title : '';
+    const sub = L.lv === 'evac' ? `<b>${esc(o.by)}: ${esc(o.title)}</b> (${esc(o.when)}). ${link(o.url, 'Read the official order')}` : `<b>${esc(head)}.</b> ` + (L.lv === 'prep' ? 'Get ready now so you can act fast. Argus shows Evacuate only when officials order it.' : 'Keep alerts on. Argus re-checks every hour.');
+    $('#rec').innerHTML = `<div class="rec ${L.lv}">${A.mascot(L.lv, 56)}<div><div class="lv">Argus says</div><h2>${T}</h2><p>${sub}</p></div></div>`;
+    renderOfficial(L);
     $('#mas').innerHTML = A.mascot(L.lv, 50);
     return L;
   }
+  /* Official sources: orders and alerts that cover this spot. Sits beside What people are saying (#people). */
+  function renderOfficial(L) {
+    const el = $('#official'); if (!el) return;
+    const S = A.S, items = [], H = A.HERE;
+    if (L.order) items.push(`<li class="off-o"><span class="when">${esc(L.order.when)}</span> <span class="src">${esc(L.order.by)}</span><b>${esc(L.order.title)}</b> ${link(L.order.url, 'Official order')}</li>`);
+    if (S.kind === 'replay') {
+      const nx = A.nextOrder(H.la, H.lo, A.T || 0);
+      if (!L.order && nx) items.push(`<li><span class="when">${esc(nx.when)}</span> <span class="src">${esc(nx.by)}</span>Not yet ordered at this time in the replay. ${link(nx.url, 'Order')}</li>`);
+      if (!L.order && !nx) items.push(`<li>No evacuation order covered this spot during the replay.</li>`);
+    } else {
+      const pts = (A.live && A.live.point) || [];
+      for (const a of pts.slice(0, 4)) if (!(L.order && L.order.url === a.url)) items.push(`<li><span class="when">${a.sent ? new Date(a.sent).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''}</span> <span class="src">${esc(a.sender || 'NWS')}</span><b>${esc(a.event)}</b> ${link(a.url, 'NWS alert')}</li>`);
+      if (!pts.length) items.push(`<li>${A.live && A.live.ok ? 'No active NWS alerts or evacuation orders for this spot.' : 'Live NWS alerts load when Argus is hosted.'}</li>`);
+    }
+    el.innerHTML = `<h3>Official sources</h3><ul>${items.join('')}</ul>`;
+  }
+  let orderKey = '';
+  A.onTime = () => { if (!A.HERE || !M) return; const o = A.orderAt(A.HERE.la, A.HERE.lo, A.T || 0), k = o ? o.title : ''; if (k !== orderKey) { orderKey = k; renderRec(); } };
   function renderTabs() {
     $('#tabs').innerHTML = TABS.map(([k, n]) => `<button role="tab" id="t-${k}" aria-selected="${TAB === k}">${n}</button>`).join('');
     TABS.forEach(([k]) => $('#t-' + k).onclick = () => { TAB = k; renderTabs(); renderTab(); });
@@ -159,8 +179,8 @@ window.A = window.A || {};
   function howTab() {
     return `<div class="how"><h4>How Argus decides</h4>
     <p>For each hazard, Argus estimates the chance of a significant impact at your spot for each of the next 7 days. It blends long-term risk for the area with forecasts, active alerts and sensor data, then checks how many forecast models agree.</p>
-    <div class="thr"><div style="background:var(--stay)"><b>Stay</b>All risks under 30%</div><div style="background:var(--prep)"><b>Prepare</b>Any risk 30%+</div><div style="background:var(--evac)"><b>Evacuate</b>Fire, hurricane or flood 70%+</div></div>
-    <p>Heat, storms and earthquakes top out at Prepare, because the safe move is to shelter, not leave. Argus never overrides official orders.</p>
+    <div class="thr"><div style="background:var(--stay)"><b>Stay</b>All risks under 30%</div><div style="background:var(--prep)"><b>Prepare</b>Any risk 30%+</div><div style="background:var(--evac)"><b>Evacuate</b>Only when an official order covers your address</div></div>
+    <p>Argus’s own scores top out at Prepare. Evacuate appears only when a county order or an NWS “Evacuation Immediate” alert covers the address, with a link to it. Argus never overrides official orders.</p>
     <h4>Why not Apple or Google Maps?</h4>
     <table class="cmp"><tr><th></th><th>Maps app</th><th>Argus</th></tr><tr><td>Shows</td><td>A warning banner</td><td>% chance per hazard, per day</td></tr><tr><td>Why</td><td>Not shown</td><td>Every input, source and time</td></tr><tr><td>Confidence</td><td>Not shown</td><td>Model agreement and range</td></tr><tr><td>Duration</td><td>Watch or warning</td><td>When it peaks and ends</td></tr><tr><td>Next step</td><td>Link out</td><td>Stay, Prepare or Evacuate, plus help</td></tr></table>
     <h4>What’s real here</h4>
@@ -228,7 +248,7 @@ window.A = window.A || {};
     else c.innerHTML = '<span class="dot"></span>Connecting to NWS and USGS…';
   }
   A.drawTLDays = () => { $('#tld').innerHTML = [...Array(7)].map((_, t) => `<button data-t="${t}">${A.dayShort(t)}</button>`).join(''); $('#tld').querySelectorAll('button').forEach(b => b.onclick = () => { A.playing = false; $('#play').textContent = '▶'; $('#play').setAttribute('aria-label', 'Play'); A.setT(+b.dataset.t); }); A.drawTL(); };
-  A.drawTL = () => { const d = Math.floor(A.T); $('#tlf').style.width = (A.T / 7 * 100) + '%'; document.querySelectorAll('#tld button').forEach(b => b.classList.toggle('on', +b.dataset.t === d)); };
+  A.drawTL = () => { A.onTime && A.onTime(); const d = Math.floor(A.T); $('#tlf').style.width = (A.T / 7 * 100) + '%'; document.querySelectorAll('#tld button').forEach(b => b.classList.toggle('on', +b.dataset.t === d)); };
   $('#play').onclick = () => { A.playing = !A.playing; $('#play').textContent = A.playing ? '❚❚' : '▶'; $('#play').setAttribute('aria-label', A.playing ? 'Pause' : 'Play'); };
   $('#zin').onclick = () => A.zoomBy(1.6); $('#zout').onclick = () => A.zoomBy(1 / 1.6); $('#zus').onclick = () => A.zoomUS();
 
