@@ -1,26 +1,29 @@
 /* Argus: What people are saying. Owner: Alec. Every class starts with pp- so nothing leaks into the app. */
-#people{margin:10px 12px 0;padding:12px 12px 6px;border:1px solid #ffffff1a;border-radius:14px;background:#ffffff08;position:relative}
+#people{position:relative}
 #people:empty{display:none}
-.pp-hd h3{font:700 17px/1.2 "Inter Tight","IBM Plex Sans",system-ui,sans-serif;margin:0 0 3px;color:#e9f0fa;padding-right:64px}
-.pp-hd p{margin:0 0 6px;font-size:12.5px;line-height:1.35;color:#93a3b8}
-.pp-tag{position:absolute;top:12px;right:12px;font:600 11.5px "IBM Plex Sans",system-ui,sans-serif;padding:1px 8px;border-radius:99px;background:#f5a52429;color:#ffd38a;border:1px solid #f5a52466}
+.pp-hd h2{font:500 26px/1.1 var(--font,system-ui);letter-spacing:-.02em;margin:0 0 6px;color:var(--ink,#0b0c0e);padding-right:72px}
+.pp-hd p{margin:0 0 14px;font-size:15px;line-height:1.45;color:var(--mut,#5d6470)}
+.pp-tag{position:absolute;top:24px;right:24px;font:500 12px var(--mono,monospace);padding:3px 9px;border-radius:5px;background:#fbeedd;color:#6d3a00}
 .pp-list{list-style:none;margin:0;padding:0}
-.pp-it{padding:10px 0;border-top:1px solid #ffffff1a}
-.pp-q{display:flex;gap:8px;align-items:baseline;font-size:14px;line-height:1.4;color:#e9f0fa}
+.pp-it{padding:14px 0;border-top:1px solid var(--line,#d5d9e0)}
+.pp-q{display:flex;gap:10px;align-items:baseline;font-size:17px;line-height:1.4;color:var(--ink,#0b0c0e)}
 .pp-dot{flex:none;width:8px;height:8px;border-radius:50%;transform:translateY(-1px)}
-.pp-meta{margin:3px 0 0 16px;font-size:12.5px;color:#93a3b8;overflow-wrap:anywhere}
-.pp-meta a{color:#8fb2ff}
-.pp-yn{display:flex;gap:6px;align-items:center;margin:8px 0 0 16px;font-size:12.5px;color:#93a3b8}
+.pp-meta{margin:4px 0 0 18px;font-size:14px;color:var(--mut,#5d6470);overflow-wrap:anywhere}
+.pp-meta a{color:var(--accent,#1f2de6)}
+.pp-meta time{font-family:var(--mono,monospace);font-size:12.5px}
+.pp-yn{display:flex;gap:8px;align-items:center;margin:10px 0 0 18px;font-size:14px;color:var(--mut,#5d6470)}
 .pp-yn span{margin-right:2px}
-.pp-yn button{flex:1;min-height:36px;border:1px solid #ffffff26;border-radius:9px;background:#ffffff0d;color:#e9f0fa;font:600 13px "IBM Plex Sans",system-ui,sans-serif;cursor:pointer}
-.pp-yn button:hover{background:#ffffff1a}
-.pp-yn button[aria-pressed=true]{background:#3b8cff33;border-color:#3b8cff;color:#fff}
-.pp-yn button:focus-visible,.pp-sl input:focus-visible{outline:2px solid #3b8cff;outline-offset:2px}
-.pp-sl{display:block;margin:8px 0 0 16px;font-size:12.5px;color:#93a3b8}
+.pp-yn button{flex:1;min-height:44px;border:1px solid var(--line2,#c3c8d1);border-radius:9px;background:var(--card,#fff);color:var(--ink,#0b0c0e);font:500 15px var(--font,system-ui);cursor:pointer;transition:border-color .18s,transform .18s}
+.pp-yn button:hover{border-color:var(--ink,#0b0c0e);transform:translateY(-1px)}
+.pp-yn button:active{transform:translateY(1px)}
+.pp-yn b{font-family:var(--mono,monospace);font-weight:500}
+.pp-yn button[aria-pressed=true]{background:var(--ink,#0b0c0e);border-color:var(--ink,#0b0c0e);color:#fff}
+.pp-yn button:focus-visible,.pp-sl input:focus-visible{outline:2px solid var(--accent,#1f2de6);outline-offset:2px}
+.pp-sl{display:block;margin:10px 0 0 18px;font-size:14px;color:var(--mut,#5d6470)}
 .pp-sl span{display:flex;gap:6px;align-items:baseline}
-.pp-sl b{color:#e9f0fa;min-width:2ch}
-.pp-avg{margin-left:auto;font-size:12px}
-.pp-sl input{width:100%;margin:4px 0 0;accent-color:#3b8cff;min-height:28px}
-.pp-empty{margin:4px 0 8px;font-size:13px;color:#93a3b8}
-.pp-sk{height:64px;margin:8px 0;border-radius:10px;background:linear-gradient(90deg,#ffffff0a,#ffffff17,#ffffff0a);background-size:200% 100%}
+.pp-sl b{color:var(--ink,#0b0c0e);min-width:2ch;font-family:var(--mono,monospace);font-weight:500}
+.pp-avg{margin-left:auto;font-size:13px}
+.pp-sl input{width:100%;margin:6px 0 0;accent-color:var(--accent,#1f2de6);min-height:32px}
+.pp-empty{margin:4px 0 8px;font-size:15px;color:var(--mut,#5d6470)}
+.pp-sk{height:84px;margin:10px 0;border-radius:10px;background:linear-gradient(90deg,#e2e5ea,#eef0f3,#e2e5ea);background-size:200% 100%}
 @media (prefers-reduced-motion:no-preference){.pp-sk{animation:pp-sh 1.2s linear infinite}@keyframes pp-sh{to{background-position:-200% 0}}}

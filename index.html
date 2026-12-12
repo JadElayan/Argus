@@ -3,42 +3,74 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Argus</title>
-<meta name="claude:search" content="Argus is a dark, news-style US disaster risk map. Type an address to see the chance of wildfire, smoke, hurricanes, severe storms, flooding, heat, winter storms, earthquakes and power outages over seven days, with a Stay, Prepare or Evacuate call and the sources behind every score. Animated hazard emblems, a playable timeline, replays of real past disasters, and a blue bunny-eared guardian mascot.">
+<title>Argus: hazards for any US address</title>
+<meta name="description" content="Argus shows what could hit a US address in the next 7 days, official evacuation orders and alerts, and what people nearby are posting right now.">
+<meta name="claude:search" content="Argus is a disaster watch website for any US address. A Stay, Prepare or Evacuate verdict at the top, then official sources beside what people nearby are posting, then a 7-day outlook per hazard beside a map, what to do, and replays of Hurricane Milton, the Airport Fire and the Ridgecrest earthquakes.">
+<meta name="theme-color" content="#eef0f3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400..700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="people/people.css">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0b1220">
+<link rel="apple-touch-icon" href="people/icon-192.png">
 </head>
 <body>
-<div id="map" aria-label="Map of the United States"></div>
-<div class="top">
-  <div class="seg" role="group" aria-label="Mode" id="seg"></div>
-  <div class="chip" id="chip"></div>
-</div>
-<div class="zoomb"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zus" aria-label="Show the whole US">US</button></div>
-<div class="tl" id="tl"><button id="play" aria-label="Pause">❚❚</button><div class="tlr"><div class="tlb"><i id="tlf"></i></div><div id="tld"></div></div></div>
-<aside class="panel" id="panel">
-  <div class="hd"><div id="mas"></div><div><h1>Argus</h1><p>Every risk to your address, and the evidence behind it.</p></div></div>
-  <form id="f" autocomplete="off">
-    <label for="q" class="vh">Address or city</label>
-    <input id="q" placeholder="Type an address, city or ZIP">
-    <button class="btn" type="submit">Check</button>
-    <ul id="sug" role="listbox" hidden></ul>
-  </form>
-  <div class="banner" id="banner" hidden></div>
-  <div class="loc" id="loc"></div>
-  <div id="rec"></div>
-  <section id="official" aria-label="Official sources"></section>
-  <section id="people" aria-label="What people are saying"></section>
-  <div class="tabs" role="tablist" id="tabs"></div>
-  <div class="tb" id="tb"></div>
-  <div class="foot">Hackathon prototype. Scores come from a demo model; live NWS and USGS data appear when hosted. Not a substitute for official orders. In an emergency call 911.</div>
-</aside>
+<a class="skip" href="#now">Skip to the verdict</a>
+
+<header class="bar">
+  <div class="wrap bar-in">
+    <a class="mark" href="./" aria-label="Argus home"><span id="mas" aria-hidden="true"></span>Argus</a>
+    <form id="f" class="search" autocomplete="off" role="search">
+      <label for="q" class="vh">US address, city or ZIP</label>
+      <input id="q" placeholder="Address, city or ZIP" enterkeyhint="search">
+      <button class="btn" type="submit">Check address</button>
+      <ul id="sug" role="listbox" hidden></ul>
+    </form>
+  </div>
+  <nav class="wrap modes" aria-label="Live or replay">
+    <div class="seg" role="group" aria-label="Mode" id="seg"></div>
+    <div class="chip" id="chip"></div>
+  </nav>
+</header>
+
+<main>
+  <section id="now" class="wrap now" aria-label="Verdict for this address">
+    <div class="banner" id="banner" hidden></div>
+    <div class="loc" id="loc"></div>
+    <div id="rec"></div>
+  </section>
+
+  <section class="wrap duo" aria-label="Official sources and what people are saying">
+    <section class="pane" aria-label="Official sources"><div id="official"></div><h3 class="sub-h">Alerts and news</h3><div id="feed"></div></section>
+    <section id="people" class="pane" aria-label="What people are saying"></section>
+  </section>
+
+  <section class="wrap duo week" aria-labelledby="week-h">
+    <div class="pane">
+      <h2 id="week-h">The next 7 days</h2>
+      <p class="lede">Chance of a serious impact at this address, per hazard. Each figure names its source.</p>
+      <div id="risk"></div>
+    </div>
+    <div class="pane mapcard">
+      <div id="map" aria-label="Map of the United States"></div>
+      <div class="zoomb"><button id="zin" type="button" aria-label="Zoom in">+</button><button id="zout" type="button" aria-label="Zoom out">−</button><button id="zus" type="button" aria-label="Show the whole US">US</button></div>
+      <div class="tl" id="tl"><button id="play" type="button" aria-label="Play">Play</button><div class="tlr"><div class="tlb"><i id="tlf"></i></div><div id="tld"></div></div></div>
+    </div>
+  </section>
+
+  <section class="wrap duo trio" aria-label="What to do and how Argus decides">
+    <section class="pane" aria-labelledby="help-h"><h2 id="help-h">What to do</h2><div id="help"></div></section>
+    <section class="pane" aria-labelledby="how-h"><h2 id="how-h">How Argus decides</h2><div id="how"></div></section>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <p><b>In an emergency call 911.</b> For shelter, food and local help call 211. Argus never replaces an official order.</p>
+  <p class="sm">Hackathon build, Claude x Tavily Build Day 2026. Risk figures come from a demo model; orders, alerts and replay facts link to their sources. Addresses are not stored.</p>
+</footer>
 <div class="toast" id="toast" role="status"></div>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="js/scenarios.js"></script>
 <script src="js/model.js"></script>

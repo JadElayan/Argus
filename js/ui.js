@@ -1,4 +1,4 @@
-/* Argus panel, search, tabs, feed, help, timeline UI. Owner: Frontend track. */
+/* Argus page: verdict, official sources, 7-day outlook, help, feed, search, timeline. Owner: Frontend track. */
 window.A = window.A || {};
 (function () {
   const $ = s => document.querySelector(s);
@@ -34,8 +34,7 @@ window.A = window.A || {};
   function nearest(la, lo) { let b = null, bd = 1e9; for (const c of CITIES) { const d = A.geo.dist(la, lo, c.la, c.lo); if (d < bd) { bd = d; b = c; } } return { c: b, d: bd }; }
 
   /* ---------- state ---------- */
-  let M = null, OPEN = null, TAB = 'risk';
-  const TABS = [['risk', 'Risks'], ['feed', 'Alerts & news'], ['help', 'Get help'], ['how', 'How it works']];
+  let M = null, OPEN = null;
   const ACT = {
     fire: ['Pack a go-bag and put it in the car', 'Know two ways out of your neighborhood', 'Sign up for county emergency alerts', 'Leave when told to, or sooner if you feel unsafe'],
     smoke: ['Keep windows closed and run a HEPA filter', 'Limit time outdoors', 'Check on kids, older adults and anyone with asthma'],
@@ -72,7 +71,8 @@ window.A = window.A || {};
     const head = L.lv === 'stay' ? 'No major risk in the next 7 days' : `${h.n} ${pct(r.pk)}% ${dayLong(r.pd)}`;
     const o = L.order; orderKey = o ? o.title : '';
     const sub = L.lv === 'evac' ? `<b>${esc(o.by)}: ${esc(o.title)}</b> (${esc(o.when)}). ${link(o.url, 'Read the official order')}` : `<b>${esc(head)}.</b> ` + (L.lv === 'prep' ? 'Get ready now so you can act fast. Argus shows Evacuate only when officials order it.' : 'Keep alerts on. Argus re-checks every hour.');
-    $('#rec').innerHTML = `<div class="rec ${L.lv}">${A.mascot(L.lv, 56)}<div><div class="lv">Argus says</div><h2>${T}</h2><p>${sub}</p></div></div>`;
+    const why = L.lv === 'evac' ? 'An official order covers this address.' : L.lv === 'prep' ? 'Argus’s own forecast tops out here. Only an official order turns this into Evacuate.' : 'Nothing in the forecast reaches 30% here this week.';
+    $('#rec').innerHTML = `<div class="rec ${L.lv}"><div class="rec-l"><p class="lv">For the next 7 days</p><div class="rec-v"><h1 class="verdict">${T}</h1><span class="rec-m" aria-hidden="true">${A.mascot(L.lv, 72)}</span></div></div><div class="rec-r"><p class="rec-sub">${sub}</p><p class="rec-why">${why}</p></div></div>`;
     renderOfficial(L);
     $('#mas').innerHTML = A.mascot(L.lv, 50);
     return L;
@@ -91,19 +91,21 @@ window.A = window.A || {};
       for (const a of pts.slice(0, 4)) if (!(L.order && L.order.url === a.url)) items.push(`<li><span class="when">${a.sent ? new Date(a.sent).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''}</span> <span class="src">${esc(a.sender || 'NWS')}</span><b>${esc(a.event)}</b> ${link(a.url, 'NWS alert')}</li>`);
       if (!pts.length) items.push(`<li>${A.live && A.live.ok ? 'No active NWS alerts or evacuation orders for this spot.' : 'Live NWS alerts load when Argus is hosted.'}</li>`);
     }
-    el.innerHTML = `<h3>Official sources</h3><ul>${items.join('')}</ul>`;
+    el.innerHTML = `<h2>Official sources</h2><p class="lede">Orders and alerts from counties, the National Weather Service and USGS that cover this spot.</p><ul class="off">${items.join('')}</ul>`;
   }
   let orderKey = '';
   A.onTime = () => { if (!A.HERE || !M) return; const o = A.orderAt(A.HERE.la, A.HERE.lo, A.T || 0), k = o ? o.title : ''; if (k !== orderKey) { orderKey = k; renderRec(); } };
-  function renderTabs() {
-    $('#tabs').innerHTML = TABS.map(([k, n]) => `<button role="tab" id="t-${k}" aria-selected="${TAB === k}">${n}</button>`).join('');
-    TABS.forEach(([k]) => $('#t-' + k).onclick = () => { TAB = k; renderTabs(); renderTab(); });
-  }
-  function renderTab() {
-    const b = $('#tb');
-    b.innerHTML = { risk: riskTab, feed: feedTab, help: helpTab, how: howTab }[TAB]();
-    b.querySelectorAll('[data-hz]').forEach(x => x.onclick = () => { OPEN = OPEN === x.dataset.hz ? null : x.dataset.hz; renderTab(); });
+  function renderRisk() {
+    const b = $('#risk');
+    b.innerHTML = riskTab();
+    b.querySelectorAll('[data-hz]').forEach(x => x.onclick = () => { OPEN = OPEN === x.dataset.hz ? null : x.dataset.hz; renderRisk(); });
     A.onDay(Math.floor(A.T));
+  }
+  function renderSections() {
+    renderRisk();
+    $('#feed').innerHTML = feedTab();
+    $('#help').innerHTML = helpTab();
+    $('#how').innerHTML = howTab();
   }
   const link = (u, n) => u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>` : esc(n);
   /* "Backed by": small citation chips (site icon + domain) that link out; secondary to the answer */
@@ -134,7 +136,7 @@ window.A = window.A || {};
       return `<div class="hz"><button data-hz="${h.k}" aria-expanded="${o}">${A.emblem(h.k, 26)}<span class="hn">${h.n}<small>${r.pk < .12 ? 'Low all week' : 'Peaks ' + dayLong(r.pd)}</small></span><span class="hp" style="color:${rc(r.pk)}">${pct(r.pk)}%</span><span class="hb"><i style="width:${pct(r.pk)}%;background:${A.COL[h.k]}"></i><s style="left:30%"></s><s style="left:70%"></s></span></button>${det}</div>`;
     };
     const top = list.filter(x => x.r.pk >= .12 || x.h.k === OPEN).slice(0, 3), rest = list.filter(x => !top.includes(x));
-    return `<p class="sm">Chance of a serious impact here in the next 7 days. Tap one to see each day.</p>` + (top.length ? top : list.slice(0, 1)).map(row).join('') +
+    return (top.length ? top : list.slice(0, 1)).map(row).join('') +
       (rest.length ? `<details class="more"${rest.some(x => x.h.k === OPEN) ? ' open' : ''}><summary>${top.length ? 'Other risks (' + rest.length + ', all low)' : 'All risks'}</summary><div class="in">${rest.map(row).join('')}</div></details>` : '');
   }
   function feedTab() {
@@ -177,7 +179,7 @@ window.A = window.A || {};
     ${[['Red Cross open shelters', 'https://www.redcross.org/get-help/disaster-relief-and-recovery-services/find-an-open-shelter.html'], ['211: local help', 'https://www.211.org'], ['NWS forecast for this spot', nws], ['Ready.gov plans and checklists', 'https://www.ready.gov'], ['FEMA disaster assistance', 'https://www.disasterassistance.gov'], ['AirNow air quality', 'https://www.airnow.gov']].map(([n, u]) => `<div class="hl"><div><h3>${n}</h3></div>${link(u, 'Open')}</div>`).join('')}`;
   }
   function howTab() {
-    return `<div class="how"><h4>How Argus decides</h4>
+    return `<div class="how">
     <p>For each hazard, Argus estimates the chance of a significant impact at your spot for each of the next 7 days. It blends long-term risk for the area with forecasts, active alerts and sensor data, then checks how many forecast models agree.</p>
     <div class="thr"><div style="background:var(--stay)"><b>Stay</b>All risks under 30%</div><div style="background:var(--prep)"><b>Prepare</b>Any risk 30%+</div><div style="background:var(--evac)"><b>Evacuate</b>Only when an official order covers your address</div></div>
     <p>Argus’s own scores top out at Prepare. Evacuate appears only when a county order or an NWS “Evacuation Immediate” alert covers the address, with a link to it. Argus never overrides official orders.</p>
@@ -194,7 +196,7 @@ window.A = window.A || {};
     if (!OPEN || M[OPEN].pk < .1) OPEN = L.h || null;
     makeHelp(L); A.drawPins();
     $('#loc').innerHTML = `<b>${esc(A.HERE.label)}</b> <span>${A.HERE.la.toFixed(3)}, ${A.HERE.lo.toFixed(3)} · not stored</span>`;
-    renderTabs(); renderTab();
+    renderSections();
   }
   A.rerender = () => { if (A.HERE) renderAll(); };
   A.onDay = d => { document.querySelectorAll('.days [data-t]').forEach(x => x.classList.toggle('on', +x.dataset.t === d)); };
@@ -248,15 +250,15 @@ window.A = window.A || {};
     else if (A.live.ok === false) c.innerHTML = '<span class="dot" style="background:#ffb21e"></span>Preview: live feeds off, simulated week';
     else c.innerHTML = '<span class="dot"></span>Connecting to NWS and USGS…';
   }
-  A.drawTLDays = () => { $('#tld').innerHTML = [...Array(7)].map((_, t) => `<button data-t="${t}">${A.dayShort(t)}</button>`).join(''); $('#tld').querySelectorAll('button').forEach(b => b.onclick = () => { A.playing = false; $('#play').textContent = '▶'; $('#play').setAttribute('aria-label', 'Play'); A.setT(+b.dataset.t); }); A.drawTL(); };
+  A.drawTLDays = () => { $('#tld').innerHTML = [...Array(7)].map((_, t) => `<button data-t="${t}">${A.dayShort(t)}</button>`).join(''); $('#tld').querySelectorAll('button').forEach(b => b.onclick = () => { A.playing = false; $('#play').textContent = 'Play'; $('#play').setAttribute('aria-label', 'Play'); A.setT(+b.dataset.t); }); A.drawTL(); };
   A.drawTL = () => { A.onTime && A.onTime(); const d = Math.floor(A.T); $('#tlf').style.width = (A.T / 7 * 100) + '%'; document.querySelectorAll('#tld button').forEach(b => b.classList.toggle('on', +b.dataset.t === d)); };
-  $('#play').onclick = () => { A.playing = !A.playing; $('#play').textContent = A.playing ? '❚❚' : '▶'; $('#play').setAttribute('aria-label', A.playing ? 'Pause' : 'Play'); };
+  $('#play').onclick = () => { A.playing = !A.playing; $('#play').textContent = A.playing ? 'Pause' : 'Play'; $('#play').setAttribute('aria-label', A.playing ? 'Pause' : 'Play'); };
   $('#zin').onclick = () => A.zoomBy(1.6); $('#zout').onclick = () => A.zoomBy(1 / 1.6); $('#zus').onclick = () => A.zoomUS();
 
   /* ---------- boot ---------- */
   A.S = A.SC[0];
   renderSeg(); chip(); A.drawTLDays();
-  if (!A.playing) $('#play').textContent = '▶';
+  if (!A.playing) $('#play').textContent = 'Play';
   fetch('data/geo.json').then(r => r.json()).then(geo => {
     A.mapInit(geo);
     const c = findCity(A.S.start); q.value = A.S.start; A.setPlace(c.la, c.lo, A.S.start);

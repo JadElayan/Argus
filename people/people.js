@@ -81,7 +81,7 @@
   const root = () => document.getElementById('people');
 
   function head(sub) {
-    return `<div class="pp-hd"><h3>What people are saying</h3><p>${sub}</p></div>`;
+    return `<div class="pp-hd"><h2 class="pp-h">What people are saying</h2><p>${sub}</p></div>`;
   }
   function card(it, i, replay) {
     const id = idOf(it), mine = load()[id] || {};

@@ -82,12 +82,20 @@ window.A = window.A || {};
   const frameOf = () => ok ? (frame(curMood()) || 'cloud') : null;
   const curMood = () => { try { return A.level(A.model(A.HERE.la, A.HERE.lo)).lv; } catch (e) { return 'stay'; } };
   let lastT = null;
+  /* The map is a card in the page: show the walker only while its spot is inside the visible card. */
+  function inMap(t) {
+    const m = document.getElementById('map'); if (!m || !t) return false;
+    const r = m.getBoundingClientRect(), x = t[0] - 16, y = t[1] + 44;
+    return x > r.left + 8 && x < r.right - 8 && y > Math.max(r.top, 0) + 40 && y < Math.min(r.bottom, innerHeight) - 8;
+  }
   function follow() {
-    const t = target(); if (!t) return;
+    const t = target(), on = inMap(t);
+    W.style.visibility = on ? '' : 'hidden'; if (!on) bub.classList.remove('on');
+    if (!t) return;
     if (!lastT || Math.hypot(t[0] - lastT[0], t[1] - lastT[1]) > 2) { const far = !lastT || Math.hypot(t[0] - lastT[0], t[1] - lastT[1]) > 60; lastT = t; moveTo(t[0], t[1], !far); }
   }
   function placeBub() { if (!pos) return; bub.style.left = (pos[0] + 15) + 'px'; bub.style.top = (pos[1] - 6) + 'px'; }
-  function say(h, ms) { bub.innerHTML = h; bub.classList.add('on'); placeBub(); clearTimeout(bubT); if (ms) bubT = setTimeout(() => bub.classList.remove('on'), ms); }
+  function say(h, ms) { bub.innerHTML = h; if (W.style.visibility === 'hidden') return; bub.classList.add('on'); placeBub(); clearTimeout(bubT); if (ms) bubT = setTimeout(() => bub.classList.remove('on'), ms); }
   function hop() { W.classList.remove('hop'); void W.offsetWidth; W.classList.add('hop'); setTimeout(() => W.classList.remove('hop'), 520); }
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function verdict() {
