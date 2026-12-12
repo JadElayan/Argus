@@ -22,9 +22,11 @@
   const idOf = it => hash((it.url || '') + '|' + (it.text || ''));
 
   /* ---------- local votes ---------- */
+  let MEM = {}; /* used when the browser blocks storage */
   function load() {
-    let s = {};
-    try { s = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { s = {}; }
+    let s;
+    try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { s = null; }
+    s = s || MEM;
     const now = Date.now();
     for (const k in s) if (!s[k] || now - s[k].t > TTL) delete s[k];
     return s;
@@ -32,7 +34,8 @@
   function save(id, patch) {
     const s = load();
     s[id] = Object.assign({}, s[id], patch, { t: Date.now() });
-    try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* private mode: votes last for this page only */ }
+    MEM = s; /* if storage fails, votes last for this page only */
+    try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* keep MEM */ }
     return s[id];
   }
 
@@ -103,6 +106,7 @@
     const src = meta.sample ? 'Sample posts for the demo, not real posts' : 'Public posts and local news found by Tavily';
     const asOf = meta.asOf && !meta.sample ? ' · as of ' + new Date(meta.asOf).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '';
     const sub = `${src}${asOf}. Not checked by Argus: people can be wrong, and so can official sources. Only an official order means evacuate.`;
+    if (meta.unavailable) { el.innerHTML = head('Public posts and local news found by Tavily.') + `<p class="pp-empty">${meta.unavailable === 'place' ? 'Search a town or address to see what people nearby are saying.' : 'Couldn’t reach the search right now, so this is not a sign that nothing is happening. Try again in a minute.'}</p>`; return; }
     if (!items.length) { el.innerHTML = head(sub) + `<p class="pp-empty">No public posts about hazards near ${esc(meta.label || 'here')} in the last day.</p>`; return; }
     el.innerHTML = head(sub) + (meta.sample ? '<span class="pp-tag">Sample</span>' : '') + `<ul class="pp-list">${items.map((it, i) => card(it, i, replay)).join('')}</ul>`;
   }
@@ -134,7 +138,7 @@
     const j = await fetchPeople(d).catch(() => ({ items: [], sample: false }));
     if (my !== seq) return; /* a newer place won */
     items = (j.items || []).slice(0, 10);
-    meta = { label: d.label, scenario: d.scenario || '', sample: !!j.sample, asOf: j.asOf };
+    meta = { label: d.label, scenario: d.scenario || '', sample: !!j.sample, asOf: j.asOf, unavailable: j.unavailable || null };
     render();
     document.dispatchEvent(new CustomEvent('argus:people', { detail: { items: items, sample: !!j.sample, scenario: meta.scenario } }));
   }

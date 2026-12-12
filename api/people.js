@@ -115,20 +115,25 @@ async function people(q, env, now = Date.now()) {
   const sampleBody = why => ({ asOf, sample: true, why, items: sampleItems(scenario, la, lo, now) });
 
   if (REPLAYS.has(scenario)) return { status: 200, body: sampleBody('replay') };
-  if (!env.TAVILY_API_KEY || !label) return { status: 200, body: sampleBody(env.TAVILY_API_KEY ? 'no place name' : 'no key') };
+  if (!env.TAVILY_API_KEY) return { status: 200, body: sampleBody('no key') };
+  /* A search needs a town name; the app's generic labels would search the whole web. */
+  if (!label || /^(near )?(coordinates|map point)$/i.test(label)) return { status: 200, body: { asOf, sample: false, unavailable: 'place', items: [] } };
 
   const t0 = Date.now(), left = () => BUDGET_MS - (Date.now() - t0);
   const town = label.replace(/^near /i, '');
   const words = 'flooding OR fire OR smoke OR "power outage" OR "road closed" OR storm OR earthquake';
-  let results = [];
+  let results = [], failed = false;
   try {
     const [soc, news] = await Promise.allSettled([
       tavily(env.TAVILY_API_KEY, `${town} ${words}`, SOCIAL, 4500),
       tavily(env.TAVILY_API_KEY, `${town} local news ${words}`, null, 4500)
     ]);
+    failed = soc.status === 'rejected' && news.status === 'rejected';
     const seen = new Set();
     for (const s of [soc, news]) if (s.status === 'fulfilled') for (const r of s.value) if (!seen.has(r.url)) { seen.add(r.url); results.push(r); }
-  } catch (e) { results = []; }
+  } catch (e) { results = []; failed = true; }
+  /* A failed search is not evidence that nothing is happening. */
+  if (failed) return { status: 200, body: { asOf, sample: false, unavailable: 'search', items: [] } };
   if (!results.length) return { status: 200, body: { asOf, sample: false, items: [] } };
 
   let items = null;
