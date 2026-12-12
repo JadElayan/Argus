@@ -60,10 +60,15 @@ async function where(la, lo) {
 }
 
 const norm = s => String(s || '').toLowerCase();
-/* True when the page names this town or county. */
+/* True when a power or road page is really about this town or county: the place is in the title, or it is near the top of
+   the text and the title is about an outage or closure. Video pages are skipped, since their text is mostly other headlines. */
+const IMPACT_RE = /outage|shutoff|psps|power|closure|closed|road|freeway|highway|lane|evacuat|school/i;
 function mentions(r, names) {
-  const t = norm(r.title) + ' ' + norm(r.content) + ' ' + norm(r.url);
-  return names.some(n => n && t.includes(n));
+  if (/\/video\//.test(r.url || '')) return false;
+  const title = norm(r.title), top = norm(r.content).slice(0, 400);
+  const inTitle = names.some(n => n && title.includes(n));
+  const inTop = names.some(n => n && top.includes(n));
+  return (inTitle && IMPACT_RE.test(title + ' ' + top)) || (inTop && IMPACT_RE.test(title));
 }
 
 const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
