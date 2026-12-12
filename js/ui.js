@@ -189,9 +189,19 @@ window.A = window.A || {};
   A.setPlace = async function (la, lo, label, k) {
     A.playing = false;
     A.setT(0, false);
-    A.HERE = { la, lo, label }; OPEN = null; renderAll(); if (k !== 'stay') A.fly(la, lo, k || 32);
-    document.dispatchEvent(new CustomEvent('argus:place', { detail: { la, lo, label, scenario: A.S && A.S.id } }));
-    if (A.S.id === 'week' && A.live.ok !== false) { await A.pointAlerts(la, lo); if (A.HERE.la === la && A.HERE.lo === lo) renderAll(); }
+    const place = { la, lo, label };
+    A.HERE = place;
+    OPEN = null;
+    A.live.point = undefined;
+    document.dispatchEvent(new CustomEvent('argus:place', { detail: { ...place, scenario: A.S.id } }));
+    renderAll();
+    if (k !== 'stay') A.fly(la, lo, k || 32);
+    if (A.S.id !== 'week') return;
+    const alerts = await A.pointAlerts(la, lo);
+    if (A.HERE !== place) return;
+    A.live.point = alerts;
+    A.live.checked = new Date();
+    renderAll();
   };
   A.onPick = (la, lo, label, isEv) => { const n = nearest(la, lo); A.setPlace(la, lo, label ? label + ' area' : (n.d < 25 ? 'Near ' : '') + (n.d < 60 ? n.c.n + ', ' + n.c.s : 'Map point'), 'stay'); };
   let tt; A.toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2800); };
@@ -316,6 +326,9 @@ window.A = window.A || {};
       A.setPlace(c.la, c.lo, A.S.start, 'stay');
     }
     A.fly(A.HERE.la, A.HERE.lo, 32, true);
-    A.loadLive().then(ok => { chip(); A.drawLive(); if (ok && A.HERE && A.S.id === 'week') { A.pointAlerts(A.HERE.la, A.HERE.lo).then(() => renderAll()); } });
+    A.loadLive().then(() => {
+      A.drawLive();
+      if (A.S.id === 'week') renderAll();
+    });
   });
 })();

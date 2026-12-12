@@ -83,8 +83,12 @@ window.A = window.A || {};
     try {
       const fc = await load(la, lo);
       if (my !== seq) return;
-      A.fc = fc; A.rerender && A.rerender();
-    } catch (e) { if (my === seq) A.fc = null; }
+      A.fc = fc;
+    } catch {
+      if (my !== seq) return;
+      A.fc = null;
+    }
+    A.rerender();
   };
   /* The forecast for a hazard at this spot, or null (only for the live view, near where it was fetched). */
   A.fcFor = (la, lo, k) => {
@@ -92,5 +96,5 @@ window.A = window.A || {};
     if (!f || !A.S || A.S.id !== 'week' || Math.abs(f.la - la) > .06 || Math.abs(f.lo - lo) > .06) return null;
     return f.hz[k] || null;
   };
-  document.addEventListener('argus:place', e => { const d = e.detail || {}; if (d.scenario === 'week' && isFinite(d.la)) { A.fc = null; A.loadForecast(d.la, d.lo); } });
+  document.addEventListener('argus:place', e => { const d = e.detail || {}; if (d.scenario === 'week' && isFinite(d.la)) { A.fc = undefined; A.loadForecast(d.la, d.lo); } });
 })();

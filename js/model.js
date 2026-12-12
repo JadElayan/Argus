@@ -130,14 +130,17 @@ window.A = window.A || {};
   A.level = (M, la, lo, t) => {
     const H = A.HERE || {}, o = A.orderAt(la == null ? H.la : la, lo == null ? H.lo : lo, t == null ? (A.T || 0) : t);
     if (o) return { lv: 'evac', h: o.hz, order: o, alert: null };
-    let alert = null, h = null, peak = null;
+    const day = Math.floor(t ?? A.T);
+    let alert = null, h = null, peak = null, highest = 0;
     for (const { k } of A.HZ) {
       const r = M[k];
       if (r.live && active(r.live) && priority(r.live) > priority(alert)) {
         alert = r.live;
         h = k;
       }
-      if (r.pk >= .3 && (!peak || r.pk > M[peak].pk)) peak = k;
+      if (A.S.id === 'week' && !r.fc) continue;
+      const score = A.S.kind === 'replay' ? r.days[day] : r.pk;
+      if (score >= .3 && score > highest) { peak = k; highest = score; }
     }
     return { lv: alert || peak ? 'prep' : 'stay', h: h || peak, order: null, alert };
   };
