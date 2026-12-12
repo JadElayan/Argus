@@ -1,6 +1,7 @@
 /* Argus live forecast from Google WeatherNext 2. Owner: Jad. See PIVOT.md.
    For the live "Right now" view, fetches Google DeepMind's WeatherNext 2 ensemble (64 runs, via Open-Meteo, free for
-   non-commercial use, no key, browser CORS allowed) plus the ECMWF IFS ensemble for wind gusts (WeatherNext 2 has none).
+   non-commercial use, no key, browser CORS allowed) plus the ECMWF IFS ensemble (51 runs) for wind gusts and surface
+   humidity, which WeatherNext 2 doesn't provide there.
    For each of the next 7 days and each hazard, the chance is the share of runs that cross a threshold:
      fire   fire weather: any hour with humidity <= 15% and wind >= 25 mph (close to Red Flag criteria)
      flood  heavy rain: 2 in or more in the day
@@ -52,13 +53,16 @@ window.A = window.A || {};
     const q = `?latitude=${la.toFixed(2)}&longitude=${lo.toFixed(2)}`;
     const [wn, ifs] = await Promise.allSettled([
       get(BASE + q + '&models=google_weathernext2_ensemble&hourly=temperature_2m,relative_humidity_2m,precipitation,snowfall,wind_speed_10m' + U, 12000),
-      get(BASE + q + '&models=ecmwf_ifs025_ensemble&hourly=wind_gusts_10m' + U, 12000)]);
+      get(BASE + q + '&models=ecmwf_ifs025_ensemble&hourly=wind_gusts_10m,relative_humidity_2m,wind_speed_10m' + U, 12000)]);
     if (wn.status !== 'fulfilled') throw wn.reason;
     const W = members(wn.value, ['temperature_2m', 'relative_humidity_2m', 'precipitation', 'snowfall', 'wind_speed_10m']);
-    const G = ifs.status === 'fulfilled' ? members(ifs.value, ['wind_gusts_10m']) : null;
+    const G = ifs.status === 'fulfilled' ? members(ifs.value, ['wind_gusts_10m', 'relative_humidity_2m', 'wind_speed_10m']) : null;
     const hz = {};
-    hz.fire = pack(odds(W, (m, d) => m.relative_humidity_2m[d].some((rh, i) => rh <= 15 && m.wind_speed_10m[d][i] >= 25), (m, d) => min(m.relative_humidity_2m[d])),
-      'runs with fire weather (humidity 15% or lower with 25+ mph wind)', '% lowest humidity', 'wn2', null, true);
+    /* Fire weather needs humidity, which WeatherNext 2 doesn't output at the surface on Open-Meteo; use ECMWF IFS runs (humidity and wind from the same run). */
+    const hasRH = E => E && E.m.some(m => m.relative_humidity_2m.some(d => d.length));
+    const FE = hasRH(W) ? W : hasRH(G) ? G : null;
+    if (FE) hz.fire = pack(odds(FE, (m, d) => m.relative_humidity_2m[d].some((rh, i) => rh <= 15 && m.wind_speed_10m[d][i] >= 25), (m, d) => min(m.relative_humidity_2m[d])),
+      'runs with fire weather (humidity 15% or lower with 25+ mph wind)', '% lowest humidity', FE === W ? 'wn2' : 'ifs', null, true);
     hz.flood = pack(odds(W, (m, d) => sum(m.precipitation[d]) >= 2, (m, d) => sum(m.precipitation[d])), 'runs with 2+ in of rain in a day', ' in of rain', 'wn2');
     hz.heat = pack(odds(W, (m, d) => max(m.temperature_2m[d]) >= 100, (m, d) => max(m.temperature_2m[d])), 'runs with a high of 100°F or more', '°F high', 'wn2');
     hz.winter = pack(odds(W, (m, d) => sum(m.snowfall[d]) >= 6 || min(m.temperature_2m[d]) <= 10, (m, d) => sum(m.snowfall[d])), 'runs with 6+ in of snow or a low of 10°F or less', ' in of snow', 'wn2');
