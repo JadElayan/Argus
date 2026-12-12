@@ -72,7 +72,7 @@ window.A = window.A || {};
     const o = L.order; orderKey = o ? o.title : '';
     const sub = L.lv === 'evac' ? `<b>${esc(o.by)}: ${esc(o.title)}</b> (${esc(o.when)}). ${link(o.url, 'Read the official order')}` : `<b>${esc(head)}.</b> ` + (L.lv === 'prep' ? 'Get ready now so you can act fast. Argus shows Evacuate only when officials order it.' : 'Keep alerts on. Argus re-checks every hour.');
     const why = L.lv === 'evac' ? 'An official order covers this address.' : L.lv === 'prep' ? 'Argus’s own forecast tops out here. Only an official order turns this into Evacuate.' : 'Nothing in the forecast reaches 30% here this week.';
-    $('#rec').innerHTML = `<div class="rec ${L.lv}"><div class="rec-l"><p class="lv">For the next 7 days</p><h1 class="verdict">${T}</h1></div><div class="rec-r"><p class="rec-sub">${sub}</p><p class="rec-why">${why}</p></div></div>`;
+    $('#rec').innerHTML = `<div class="rec ${L.lv}"><div class="rec-l"><p class="lv">For the next 7 days</p><div class="rec-v"><h1 class="verdict">${T}</h1><span class="rec-m" aria-hidden="true">${A.mascot(L.lv, 72)}</span></div></div><div class="rec-r"><p class="rec-sub">${sub}</p><p class="rec-why">${why}</p></div></div>`;
     renderOfficial(L);
     $('#mas').innerHTML = A.mascot(L.lv, 50);
     return L;
@@ -198,11 +198,12 @@ window.A = window.A || {};
     $('#loc').innerHTML = `<b>${esc(A.HERE.label)}</b> <span>${A.HERE.la.toFixed(3)}, ${A.HERE.lo.toFixed(3)} · not stored</span>`;
     renderSections();
   }
+  A.rerender = () => { if (A.HERE) renderAll(); };
   A.onDay = d => { document.querySelectorAll('.days [data-t]').forEach(x => x.classList.toggle('on', +x.dataset.t === d)); };
   A.setPlace = async function (la, lo, label, k) {
     A.HERE = { la, lo, label }; OPEN = null; renderAll(); A.fly(la, lo, k || (innerWidth > 760 ? (A.S.zoom || 5) : Math.max(2, (A.S.zoom || 5) * .65)));
-    if (A.S.id === 'week' && A.live.ok !== false) { await A.pointAlerts(la, lo); if (A.HERE.la === la && A.HERE.lo === lo) renderAll(); }
     document.dispatchEvent(new CustomEvent('argus:place', { detail: { la, lo, label, scenario: A.S && A.S.id } }));
+    if (A.S.id === 'week' && A.live.ok !== false) { await A.pointAlerts(la, lo); if (A.HERE.la === la && A.HERE.lo === lo) renderAll(); }
   };
   A.onPick = (la, lo, label, isEv) => { const n = nearest(la, lo); A.setPlace(la, lo, label ? label + ' area' : (n.d < 25 ? 'Near ' : '') + (n.d < 60 ? n.c.n + ', ' + n.c.s : 'Map point'), isEv ? 6 : Math.max(3, 5)); };
   let tt; A.toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2800); };
