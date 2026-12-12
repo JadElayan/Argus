@@ -1,0 +1,33 @@
+{
+  "sample": true,
+  "note": "Sample posts written for the demo. They are not real posts. Links go to the public places where posts like these appear, not to specific posts.",
+  "scenarios": {
+    "milton": [
+      { "text": "Water is over Bayshore Blvd already and the tide isn't even high yet.", "source": "Reddit r/tampa (sample)", "url": "https://www.reddit.com/r/tampa/", "postedAt": "2024-10-09T17:40:00-04:00", "kind": "flood", "la": 27.925, "lo": -82.48, "yes": 12, "no": 2, "level": 70 },
+      { "text": "Gas station on Dale Mabry is out of gas. Line was 40 cars before it ran dry.", "source": "X (sample)", "url": "https://x.com/search?q=Tampa%20gas&f=live", "postedAt": "2024-10-08T15:10:00-04:00", "kind": "road", "la": 27.96, "lo": -82.505, "yes": 9, "no": 1, "level": 40 },
+      { "text": "I-4 eastbound is barely moving past Plant City. Leave early if you're going.", "source": "Reddit r/tampa (sample)", "url": "https://www.reddit.com/r/tampa/", "postedAt": "2024-10-08T11:25:00-04:00", "kind": "road", "la": 28.02, "lo": -82.12, "yes": 21, "no": 3, "level": 80 },
+      { "text": "Tornado warning sirens going off in Fort Myers, sky is green.", "source": "Instagram (sample)", "url": "https://www.instagram.com/explore/tags/hurricanemilton/", "postedAt": "2024-10-09T13:05:00-04:00", "kind": "wind", "la": 26.64, "lo": -81.87, "yes": 7, "no": 0, "level": 85 },
+      { "text": "Power just went out across most of Seminole Heights.", "source": "X (sample)", "url": "https://x.com/search?q=Tampa%20power%20outage&f=live", "postedAt": "2024-10-09T21:15:00-04:00", "kind": "power", "la": 27.99, "lo": -82.46, "yes": 15, "no": 1, "level": 90 },
+      { "text": "Rain in St. Pete is the hardest I've ever seen. Street is a river.", "source": "Reddit r/StPetersburgFL (sample)", "url": "https://www.reddit.com/r/StPetersburgFL/", "postedAt": "2024-10-09T19:30:00-04:00", "kind": "flood", "la": 27.77, "lo": -82.64, "yes": 18, "no": 0, "level": 95 },
+      { "text": "Shelter at Strawberry Crest High School is open and still has space.", "source": "Local news (sample)", "url": "https://www.hillsboroughcounty.org/", "postedAt": "2024-10-08T09:00:00-04:00", "kind": "other", "la": 27.99, "lo": -82.18, "yes": 6, "no": 1, "level": 30 }
+    ],
+    "airport": [
+      { "text": "Huge smoke column over Trabuco Canyon, you can see it from the 5.", "source": "X (sample)", "url": "https://x.com/search?q=Airport%20Fire&f=live", "postedAt": "2024-09-09T13:50:00-07:00", "kind": "fire", "la": 33.66, "lo": -117.59, "yes": 14, "no": 0, "level": 75 },
+      { "text": "Ash falling on cars in Rancho Santa Margarita. Air smells awful.", "source": "Reddit r/orangecounty (sample)", "url": "https://www.reddit.com/r/orangecounty/", "postedAt": "2024-09-10T08:20:00-07:00", "kind": "fire", "la": 33.64, "lo": -117.6, "yes": 11, "no": 2, "level": 65 },
+      { "text": "Ortega Highway is closed at the San Juan Capistrano end. Turn around.", "source": "Local news (sample)", "url": "https://quickmap.dot.ca.gov", "postedAt": "2024-09-09T16:40:00-07:00", "kind": "road", "la": 33.52, "lo": -117.6, "yes": 20, "no": 1, "level": 90 },
+      { "text": "Deputies going door to door on Live Oak Canyon Road.", "source": "Instagram (sample)", "url": "https://www.instagram.com/explore/tags/airportfire/", "postedAt": "2024-09-09T17:15:00-07:00", "kind": "fire", "la": 33.68, "lo": -117.57, "yes": 8, "no": 0, "level": 80 },
+      { "text": "Flames visible on the ridge above El Cariso from Lake Elsinore.", "source": "Reddit r/InlandEmpire (sample)", "url": "https://www.reddit.com/r/InlandEmpire/", "postedAt": "2024-09-10T19:05:00-07:00", "kind": "fire", "la": 33.65, "lo": -117.41, "yes": 10, "no": 1, "level": 85 }
+    ],
+    "ridge": [
+      { "text": "Whole house shook for 20 seconds. Pictures off the walls in Ridgecrest.", "source": "Reddit r/Earthquakes (sample)", "url": "https://www.reddit.com/r/Earthquakes/", "postedAt": "2019-07-04T10:40:00-07:00", "kind": "quake", "la": 35.62, "lo": -117.67, "yes": 19, "no": 0, "level": 80 },
+      { "text": "Smell of gas on our street in Trona, everyone is outside.", "source": "X (sample)", "url": "https://x.com/search?q=Ridgecrest%20earthquake&f=live", "postedAt": "2019-07-05T20:45:00-07:00", "kind": "quake", "la": 35.76, "lo": -117.37, "yes": 6, "no": 1, "level": 70 },
+      { "text": "Big crack across SR-178 near Trona. Road is closed.", "source": "Local news (sample)", "url": "https://quickmap.dot.ca.gov", "postedAt": "2019-07-06T07:30:00-07:00", "kind": "road", "la": 35.74, "lo": -117.45, "yes": 13, "no": 0, "level": 90 },
+      { "text": "Power is out on the east side of Ridgecrest after the big one.", "source": "Instagram (sample)", "url": "https://www.instagram.com/explore/tags/ridgecrest/", "postedAt": "2019-07-05T20:30:00-07:00", "kind": "power", "la": 35.63, "lo": -117.64, "yes": 9, "no": 2, "level": 75 }
+    ],
+    "default": [
+      { "text": "Santa Ana gusts knocking over trash cans all over the neighborhood.", "source": "Reddit r/orangecounty (sample)", "url": "https://www.reddit.com/r/orangecounty/", "postedAt": "", "ago": 35, "kind": "wind", "la": 33.68, "lo": -117.8, "yes": 7, "no": 1, "level": 60 },
+      { "text": "Power flickered twice in the last hour, lights out on a few streets.", "source": "X (sample)", "url": "https://x.com/search?q=power%20outage&f=live", "postedAt": "", "ago": 70, "kind": "power", "la": 33.7, "lo": -117.77, "yes": 4, "no": 2, "level": 35 },
+      { "text": "Smoke smell near the hills, no flames that I can see.", "source": "Local news (sample)", "url": "https://www.ocfa.org/", "postedAt": "", "ago": 140, "kind": "fire", "la": 33.72, "lo": -117.72, "yes": 3, "no": 4, "level": 20 }
+    ]
+  }
+}

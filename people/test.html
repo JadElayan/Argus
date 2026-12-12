@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Argus: What people are saying (test page)</title>
+<link rel="stylesheet" href="people.css">
+<style>body{margin:0;background:#070e17;color:#e9f0fa;font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif}main{max-width:400px;margin:0 auto;padding:12px 0}nav{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px}nav button{min-height:36px;border:1px solid #ffffff26;border-radius:9px;background:#ffffff0d;color:inherit;padding:0 10px;cursor:pointer}h1{font-size:18px;margin:0 12px 8px}</style>
+</head><body><main>
+<h1>Test page for people.js</h1>
+<nav><button data-p="27.95,-82.46,Tampa, FL,milton">Milton replay (Tampa)</button><button data-p="33.64,-117.6,Rancho Santa Margarita, CA,airport">Airport Fire replay</button><button data-p="35.62,-117.67,Ridgecrest, CA,ridge">Ridgecrest replay</button><button data-p="33.68,-117.83,Irvine, CA,week">This week (Irvine)</button></nav>
+<section id="people" aria-label="What people are saying"></section>
+</main>
+<script src="people.js"></script>
+<script>
+/* Stands in for js/ui.js: fires argus:place the way the hook does. */
+const go = s => { const [la, lo, a, b, sc] = s.split(','); document.dispatchEvent(new CustomEvent('argus:place', { detail: { la: +la, lo: +lo, label: a + ',' + b, scenario: sc } })); };
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => go(b.dataset.p));
+go(new URLSearchParams(location.search).get('p') || '27.95,-82.46,Tampa, FL,milton');
+</script>
+</body></html>
