@@ -89,7 +89,12 @@ window.A = window.A || {};
     el.innerHTML = `<h2>Official sources</h2><p class="lede">Orders and alerts from counties, the National Weather Service and USGS that cover this spot.</p><ul class="off">${items.join('')}</ul>`;
   }
   let orderKey = '';
-  A.onTime = () => { if (!A.HERE || !M) return; const o = A.orderAt(A.HERE.la, A.HERE.lo, A.T || 0), k = o ? o.title : ''; if (k !== orderKey) { orderKey = k; renderRec(); } };
+  A.onTime = dayChanged => {
+    if (!A.HERE || !M) return;
+    if (dayChanged) return renderAll();
+    const order = A.orderAt(A.HERE.la, A.HERE.lo, A.T);
+    if ((order ? order.title : '') !== orderKey) renderRec();
+  };
   function renderRisk() {
     const b = $('#risk');
     b.innerHTML = riskTab();
@@ -196,6 +201,8 @@ window.A = window.A || {};
   A.rerender = () => { if (A.HERE) renderAll(); };
   A.onDay = d => { document.querySelectorAll('.days [data-t]').forEach(x => x.classList.toggle('on', +x.dataset.t === d)); };
   A.setPlace = async function (la, lo, label, k) {
+    A.playing = false;
+    A.setT(0, false);
     A.HERE = { la, lo, label }; OPEN = null; renderAll(); if (k !== 'stay') A.fly(la, lo, k || 32);
     document.dispatchEvent(new CustomEvent('argus:place', { detail: { la, lo, label, scenario: A.S && A.S.id } }));
     if (A.S.id === 'week' && A.live.ok !== false) { await A.pointAlerts(la, lo); if (A.HERE.la === la && A.HERE.lo === lo) renderAll(); }
@@ -235,12 +242,21 @@ window.A = window.A || {};
     if (ps) ps.textContent = A.S.kind === 'replay' ? 'Replay: ' + A.S.n : 'Past disasters';
     if (pm) pm.classList.toggle('on', A.S.kind === 'replay');
   }
+  let livePlace;
   function setScenario(id) {
+    if (A.S.id === 'week') livePlace = A.HERE;
     A.S = A.SC.find(s => s.id === id); renderSeg(); chip();
     $('#banner').hidden = !A.S.banner; $('#banner').innerHTML = A.S.banner ? `<span>${esc(A.S.banner)}</span> <button type="button" class="back">Back to today</button>` : '';
     if (A.S.banner) $('#banner .back').onclick = () => setScenario('week');
     A.T = 0; A.drawScenario(); A.drawLive(); A.drawTLDays();
-    const c = findCity(A.S.start); q.value = A.S.start; A.setPlace(c.la, c.lo, A.S.start, A.S.kind === 'replay' ? A.S.zoom * 4 : 'stay'); if (A.S.kind !== 'replay') A.zoomUS();
+    const replay = A.S.kind === 'replay';
+    const c = replay || !livePlace ? findCity(A.S.start) : livePlace;
+    q.value = c.label || A.S.start;
+    A.setPlace(c.la, c.lo, q.value, replay ? A.S.zoom * 4 : 32);
+    if (replay && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      A.playing = true;
+      A.drawTL();
+    }
     if (A.S.id === 'milton') A.fly(26.5, -86, innerWidth > 760 ? 2.6 : 2);
   }
   function chip() {
@@ -250,9 +266,33 @@ window.A = window.A || {};
     else if (A.live.ok === false) c.innerHTML = '<span class="dot" style="background:#ffb21e"></span>Live alerts unreachable right now';
     else c.innerHTML = '<span class="dot"></span>Connecting to NWS and USGS…';
   }
-  A.drawTLDays = () => { $('#tld').innerHTML = [...Array(7)].map((_, t) => `<button data-t="${t}">${A.dayShort(t)}</button>`).join(''); $('#tld').querySelectorAll('button').forEach(b => b.onclick = () => { A.playing = false; $('#play').textContent = 'Play'; $('#play').setAttribute('aria-label', 'Play'); A.setT(+b.dataset.t); }); A.drawTL(); };
-  A.drawTL = () => { A.onTime && A.onTime(); const d = Math.floor(A.T); $('#tlf').style.width = (A.T / 7 * 100) + '%'; document.querySelectorAll('#tld button').forEach(b => b.classList.toggle('on', +b.dataset.t === d)); };
-  $('#play').onclick = () => { A.playing = !A.playing; $('#play').textContent = A.playing ? 'Pause' : 'Play'; $('#play').setAttribute('aria-label', A.playing ? 'Pause' : 'Play'); };
+  const play = $('#play');
+  A.drawTLDays = () => {
+    $('#tld').innerHTML = [...Array(7)].map((_, t) => `<button type="button" data-t="${t}">${A.dayShort(t)}</button>`).join('');
+    $('#tld').querySelectorAll('button').forEach(b => b.onclick = () => {
+      A.playing = false;
+      A.setT(+b.dataset.t);
+    });
+    A.drawTL();
+  };
+  A.drawTL = (dayChanged = true) => {
+    $('#tlf').style.width = (A.T / 6 * 100) + '%';
+    const label = A.playing ? 'Pause' : 'Play';
+    if (!dayChanged && play.textContent === label) return;
+    play.textContent = label;
+    play.setAttribute('aria-label', label + (A.S.kind === 'replay' ? ' replay' : ' forecast'));
+    const day = Math.floor(A.T);
+    document.querySelectorAll('#tld button').forEach(b => {
+      const selected = +b.dataset.t === day;
+      b.classList.toggle('on', selected);
+      b.setAttribute('aria-pressed', selected);
+    });
+  };
+  play.onclick = () => {
+    A.playing = !A.playing;
+    if (A.playing && A.T === 6) A.setT(0);
+    else A.drawTL();
+  };
   if ($('#leg')) $('#leg').innerHTML = '<b>Impact</b>' + A.legend();
   if ($('#zme')) $('#zme').onclick = () => {
     if (!navigator.geolocation) return A.toast('This browser can’t share a location. Type an address instead.');
@@ -282,10 +322,14 @@ window.A = window.A || {};
   /* ---------- boot ---------- */
   A.S = A.SC[0];
   renderSeg(); chip(); A.drawTLDays();
-  if (!A.playing) $('#play').textContent = 'Play';
   fetch('data/geo.json').then(r => r.json()).then(geo => {
     A.mapInit(geo);
-    const c = findCity(A.S.start); q.value = A.S.start; A.setPlace(c.la, c.lo, A.S.start, 'stay'); /* start on the whole US */
+    if (!A.HERE) {
+      const c = findCity(A.S.start);
+      q.value = A.S.start;
+      A.setPlace(c.la, c.lo, A.S.start, 'stay');
+    }
+    A.fly(A.HERE.la, A.HERE.lo, 32, true);
     A.loadLive().then(ok => { chip(); A.drawLive(); if (ok && A.HERE && A.S.id === 'week') { A.pointAlerts(A.HERE.la, A.HERE.lo).then(() => renderAll()); } });
   });
 })();

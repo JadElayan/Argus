@@ -24,9 +24,8 @@ window.A = window.A || {};
   const alertCol = ev => /warning|emergency|evacuation/i.test(ev || '') ? '#dc2626' : /watch/i.test(ev || '') ? '#f97316' : '#eab308';
 
   let GEO, map, LY = {}, shown = false, ORD = [], pending = null;
-  A.T = 0; A.playing = true;
+  A.T = 0; A.playing = false;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (reduce) A.playing = false;
   const US_B = [[24.4, -125], [49.5, -66.8]];
   const zoomOf = k => Math.max(4, Math.min(11, 4 + Math.log2(k || 1)));
 
@@ -96,7 +95,14 @@ window.A = window.A || {};
     }
     caption(cap.length ? cap.join('<br>') + `<div class="slg">${[...lg].map(k => k === 'storm' ? A.storm.legend() : A.fireViz.legend()).join('')}</div>` : '');
     /* Replay evacuation orders appear when they were issued. */
-    for (const o of ORD) { const on = T >= o.t && (o.end == null || T < o.end); if (on !== LY.order.hasLayer(o._c)) on ? LY.order.addLayer(o._c) : LY.order.removeLayer(o._c); }
+    let ordersChanged = false;
+    for (const o of ORD) {
+      const on = T >= o.t && (o.end == null || T < o.end);
+      if (on === LY.order.hasLayer(o._c)) continue;
+      if (on) LY.order.addLayer(o._c); else LY.order.removeLayer(o._c);
+      ordersChanged = true;
+    }
+    return ordersChanged;
   }
   /* One plain-words line under the map that says what the picture shows. */
   let capEl = null, capHTML = null;
@@ -143,12 +149,19 @@ window.A = window.A || {};
   A.legend = () => SEV.slice().reverse().map(([c, , n]) => `<span><i style="background:${c}"></i>${n}</span>`).join('');
 
   /* ---------- timeline ---------- */
-  let last = 0, lastDay = -1;
+  let last = 0;
   function tick(ts) {
     const dt = last ? Math.min(100, ts - last) : 0; last = ts;
-    if (A.playing) { A.T = (A.T + dt / 2200) % 7; update(); A.drawTL(); }
-    const d = Math.floor(A.T); if (d !== lastDay) { lastDay = d; A.onDay && A.onDay(d); }
+    if (A.playing) A.setT(A.T + dt / 2200);
     requestAnimationFrame(tick);
   }
-  A.setT = t => { A.T = t; update(); A.drawTL(); };
+  A.setT = (t, notify = true) => {
+    const day = Math.floor(A.T);
+    A.T = Math.min(6, t);
+    if (A.T === 6) A.playing = false;
+    const ordersChanged = update();
+    const dayChanged = day !== Math.floor(A.T);
+    A.drawTL(dayChanged);
+    if (notify && (dayChanged || ordersChanged)) A.onTime(dayChanged);
+  };
 })();
